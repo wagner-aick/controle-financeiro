@@ -16,7 +16,7 @@ import { accountMark } from '../brands.js';
 
 export function renderDashboard(root) {
   const today = todayISO();
-  const summary = monthlySummary(state.transactions, state.accounts, ui.month);
+  const summary = monthlySummary(state.transactions, state.accounts, ui.month, { basis: 'purchase' });
   const balances = balancesByPerson(state.transactions, state.settlements, state.settings.personId);
   const toReceive = balances.reduce((sum, b) => sum + Math.max(0, b.openToReceiveCents), 0);
   const toPay = balances.reduce((sum, b) => sum + Math.max(0, b.openToPayCents), 0);
@@ -70,7 +70,7 @@ export function renderDashboard(root) {
     <div class="page-head">
       <div>
         <h1 class="page-title">Visão geral</h1>
-        <p class="page-sub">${esc(monthLabelCap(ui.month))} · o que sai e entra no mês</p>
+        <p class="page-sub">${esc(monthLabelCap(ui.month))} · entradas e gastos do mês</p>
       </div>
     </div>
 
@@ -159,7 +159,7 @@ export function renderDashboard(root) {
               <span>Total em saídas</span>
               <strong>${brl(summary.expenseCents)}</strong>
             </div>
-          ` : emptyState({ title: 'Sem gastos no período', text: 'Nenhuma fatura ou gasto à vista vence neste mês.' })}
+          ` : emptyState({ title: 'Sem gastos no período', text: 'Nenhum gasto registrado neste mês.' })}
         </div>
       </section>
 

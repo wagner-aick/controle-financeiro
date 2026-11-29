@@ -1,9 +1,10 @@
-import { state, getTransaction } from '../store.js';
+import { state } from '../store.js';
 import { entriesFor } from '../model.js';
 import { brl, dateBR, monthLabelCap, toCSV, downloadFile, todayStamp } from '../format.js';
 import { ui, esc, icon, debounce, toast, resetFilters } from '../ui.js';
-import { txRowHTML, txHeadHTML, emptyState } from '../components.js';
-import { openTransactionForm, deleteTransactionFlow } from '../forms.js';
+import { emptyState } from '../components.js';
+import { accountMark } from '../brands.js';
+import { openTransactionForm } from '../forms.js';
 import { exportStatementImage } from '../image-export.js';
 
 function monthOptions(selected, anyLabel = '') {
@@ -45,15 +46,54 @@ export function filterTransactions() {
 
 function filtersActive() {
   const f = ui.filters;
-  return Boolean(f.q || f.type !== 'all' || f.accountId || f.categoryId || f.personId);
+  return Boolean(f.q || f.type !== 'expense' || f.accountId || f.categoryId || f.personId);
 }
 
 function hasAnyTransaction() {
   return state.transactions.length > 0;
 }
 
+function personChipsHTML() {
+  const current = ui.filters.personId;
+  const chips = state.people.map((person) => `
+    <button class="pill ${current === person.id ? 'on' : ''}" type="button" data-person="${esc(person.id)}">${esc(person.name)}</button>`).join('');
+  return `
+    <span class="chip-bar-label">Responsável</span>
+    <button class="pill ${current ? '' : 'on'}" type="button" data-person="">Todos</button>
+    ${chips}`;
+}
+
+function txItemHTML(tx) {
+  const account = state.accounts.find((a) => a.id === tx.accountId);
+  const category = state.categories.find((c) => c.id === tx.categoryId);
+  const count = entriesFor(tx, account).length;
+  const sub = [
+    account ? account.name : 'sem conta',
+    category ? category.name : 'sem categoria',
+    count > 1 ? `${count}x` : '',
+  ].filter(Boolean).join(' · ');
+  const other = tx.beneficiaryId && tx.beneficiaryId !== state.settings.personId
+    ? state.people.find((p) => p.id === tx.beneficiaryId)
+    : null;
+  const income = tx.type === 'income';
+
+  return `
+    <div class="tx-item" data-tx="${esc(tx.id)}" role="button" tabindex="0">
+      <span class="tx-item-mark">${account ? accountMark(account, 42) : ''}</span>
+      <span class="tx-item-main">
+        <span class="tx-item-title">${esc(tx.description)}</span>
+        <span class="tx-item-sub">${esc(sub)}</span>
+      </span>
+      <span class="tx-item-side">
+        <span class="tx-item-amount ${income ? 'pos' : 'neg'}">${income ? '+' : '−'}${brl(tx.amountCents)}</span>
+        ${other ? `<span class="chip chip-neg">${esc(other.name)}</span>` : ''}
+      </span>
+    </div>`;
+}
+
 export function renderTransactions(root) {
   const accounts = state.accounts.filter((a) => !a.archived);
+
   root.innerHTML = `
     <div class="page-head">
       <div>
@@ -62,86 +102,88 @@ export function renderTransactions(root) {
       </div>
     </div>
 
-    <form class="panel" id="filter-form" autocomplete="off">
-      <div class="panel-body pad-sm filters">
-        <div class="filter-search">
-          <div class="field f-search">
-            <input id="f-search" class="input input-search" name="q" placeholder="Buscar por descrição, categoria, conta"
-              value="${esc(ui.filters.q)}" aria-label="Buscar lançamentos" />
-          </div>
-          <div class="filter-actions">
-            <button class="btn btn-sm" type="button" data-clear>Limpar</button>
-            <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
-            <button class="btn btn-sm" type="button" data-export-img title="Exportar os gastos filtrados em imagem">${icon('image', 14)} PNG</button>
-          </div>
+    <form id="filter-form" autocomplete="off">
+      <div class="tx-toolbar">
+        <div class="seg seg-big" role="group" aria-label="Tipo de lançamento">
+          <button type="button" data-type="expense" class="${ui.filters.type === 'expense' ? 'on' : ''}">Gastos</button>
+          <button type="button" data-type="income" class="${ui.filters.type === 'income' ? 'on' : ''}">Entradas</button>
         </div>
-        <div class="field f-narrow">
-          <select class="select" name="type" aria-label="Tipo">
-            <option value="all">Tudo</option>
-            <option value="expense" ${ui.filters.type === 'expense' ? 'selected' : ''}>Despesas</option>
-            <option value="income" ${ui.filters.type === 'income' ? 'selected' : ''}>Receitas</option>
-          </select>
-        </div>
-        <div class="field f-mid">
-          <select class="select" name="accountId" aria-label="Conta ou cartão">
-            <option value="">Todas as contas</option>
-            ${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === ui.filters.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field f-mid">
-          <select class="select" name="categoryId" aria-label="Categoria">
-            <option value="">Todas as categorias</option>
-            ${state.categories.map((c) => `<option value="${esc(c.id)}" ${c.id === ui.filters.categoryId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field f-mid">
-          <select class="select" name="personId" aria-label="Pessoa">
-            <option value="">Todas as pessoas</option>
-            ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === ui.filters.personId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field f-period">
-          <div class="period-row">
-            <span class="period-sep" aria-hidden="true">de</span>
-            <select class="select" id="f-from" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
-            <span class="period-sep" aria-hidden="true">até</span>
-            <select class="select" id="f-to" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
-          </div>
+        <div class="tx-tools">
+          <button class="btn btn-sm" type="button" data-clear ${filtersActive() ? '' : 'hidden'}>Limpar</button>
+          <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
+          <button class="btn btn-sm" type="button" data-export-img title="Exportar os gastos filtrados em imagem">${icon('image', 14)} PNG</button>
         </div>
       </div>
+
+      <div class="search-field">
+        <span class="search-ico" aria-hidden="true">${icon('search', 16)}</span>
+        <input id="f-search" class="input" type="search" name="q" placeholder="Pesquisar por descrição, categoria ou conta"
+          value="${esc(ui.filters.q)}" aria-label="Pesquisar lançamentos" />
+      </div>
+
+      <div class="chip-bar" id="person-chips">${personChipsHTML()}</div>
+
+      <details class="more-filters">
+        <summary>Mais filtros</summary>
+        <div class="filters">
+          <div class="field">
+            <select class="select" name="accountId" aria-label="Conta ou cartão">
+              <option value="">Todas as contas</option>
+              ${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === ui.filters.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <select class="select" name="categoryId" aria-label="Categoria">
+              <option value="">Todas as categorias</option>
+              ${state.categories.map((c) => `<option value="${esc(c.id)}" ${c.id === ui.filters.categoryId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field f-period">
+            <div class="period-row">
+              <span class="period-sep" aria-hidden="true">de</span>
+              <select class="select" id="f-from" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
+              <span class="period-sep" aria-hidden="true">até</span>
+              <select class="select" id="f-to" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
+            </div>
+          </div>
+        </div>
+      </details>
     </form>
 
-    <section class="panel">
-      <div class="panel-head" id="tx-summary"></div>
-      <div class="panel-body tight" id="tx-list"></div>
-    </section>
+    <div class="tx-summary" id="tx-summary"></div>
+    <div id="tx-list"></div>
   `;
 
   const listEl = root.querySelector('#tx-list');
   const summaryEl = root.querySelector('#tx-summary');
   const form = root.querySelector('#filter-form');
+  const chipsEl = root.querySelector('#person-chips');
+  const clearBtn = root.querySelector('[data-clear]');
 
   function paint() {
     const rows = filterTransactions();
     const expenses = rows.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amountCents, 0);
     const incomes = rows.filter((t) => t.type === 'income').reduce((s, t) => s + t.amountCents, 0);
+    const isExpense = ui.filters.type === 'expense';
 
     summaryEl.innerHTML = `
-      <div class="panel-title">${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}</div>
-      <div class="tx-totals">
-        <span class="muted">Saídas <strong>${brl(expenses)}</strong></span>
-        <span class="muted">Entradas <strong class="pos">${brl(incomes)}</strong></span>
-      </div>`;
+      <span class="tx-summary-count">${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}</span>
+      <span class="tx-totals">
+        ${isExpense
+          ? `<span class="muted">Saídas <strong>${brl(expenses)}</strong></span>`
+          : `<span class="muted">Entradas <strong class="pos">${brl(incomes)}</strong></span>`}
+      </span>`;
+    clearBtn.hidden = !filtersActive();
 
     if (!rows.length) {
       const empty = hasAnyTransaction();
-      listEl.innerHTML = emptyState({
-        title: 'Nenhum lançamento encontrado',
+      listEl.innerHTML = `<section class="panel">${emptyState({
+        title: isExpense ? 'Nenhum gasto encontrado' : 'Nenhuma entrada encontrada',
         text: empty ? 'Nada neste período. Ajuste o mês, limpe os filtros ou mude a busca.' : 'Registre seu primeiro gasto ou entrada para começar.',
         actions: empty
           ? '<button class="btn" type="button" data-clear>Limpar filtros</button>'
           : '<button class="btn btn-primary" type="button" data-new>Novo lançamento</button>',
-      });
+      })}</section>`;
       bindEmptyActions(root);
       return;
     }
@@ -154,14 +196,18 @@ export function renderTransactions(root) {
       groups.get(key).push(tx);
     }
 
-    let html = txHeadHTML();
+    let html = '';
     for (const [ref, items] of groups) {
       const monthTotal = items.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amountCents, 0);
-      html += `<div class="row-group">${esc(monthLabelCap(ref))} <span style="float:right;text-transform:none;letter-spacing:0">${brl(monthTotal)} em saídas</span></div>`;
-      html += items.map((tx) => txRowHTML(tx)).join('');
+      html += `
+        <div class="tx-month">
+          <span>${esc(monthLabelCap(ref))}</span>
+          ${monthTotal > 0 ? `<span>${brl(monthTotal)} em saídas</span>` : ''}
+        </div>
+        <div class="tx-card">${items.map((tx) => txItemHTML(tx)).join('')}</div>`;
     }
     if (rows.length > visible.length) {
-      html += `<div style="padding:12px 16px;text-align:center">
+      html += `<div class="tx-more">
         <button class="btn" type="button" data-more>Mostrar mais ${Math.min(200, rows.length - visible.length)}</button>
       </div>`;
     }
@@ -186,7 +232,26 @@ export function renderTransactions(root) {
     paint();
   }, 180);
 
+  form.addEventListener('submit', (event) => event.preventDefault());
   form.querySelector('#f-search').addEventListener('input', applyText);
+
+  form.querySelectorAll('[data-type]').forEach((button) => {
+    button.addEventListener('click', () => {
+      ui.filters.type = button.dataset.type;
+      ui.txPage = 200;
+      form.querySelectorAll('[data-type]').forEach((b) => b.classList.toggle('on', b === button));
+      paint();
+    });
+  });
+
+  chipsEl.addEventListener('click', (event) => {
+    const pill = event.target.closest('[data-person]');
+    if (!pill) return;
+    ui.filters.personId = pill.dataset.person;
+    ui.txPage = 200;
+    chipsEl.innerHTML = personChipsHTML();
+    paint();
+  });
 
   form.querySelectorAll('select').forEach((select) => {
     select.addEventListener('change', () => {
@@ -207,7 +272,7 @@ export function renderTransactions(root) {
     });
   });
 
-  form.querySelector('[data-clear]').addEventListener('click', () => {
+  clearBtn.addEventListener('click', () => {
     resetFilters(ui.month);
     renderTransactions(root);
   });
@@ -233,19 +298,6 @@ export function renderTransactions(root) {
   });
 
   listEl.addEventListener('click', (event) => {
-    const edit = event.target.closest('[data-edit]');
-    if (edit) {
-      event.stopPropagation();
-      openTransactionForm({ id: edit.dataset.edit });
-      return;
-    }
-    const del = event.target.closest('[data-del]');
-    if (del) {
-      event.stopPropagation();
-      const tx = getTransaction(del.dataset.del);
-      if (tx) deleteTransactionFlow(tx);
-      return;
-    }
     const row = event.target.closest('[data-tx]');
     if (row) openTransactionForm({ id: row.dataset.tx });
   });

@@ -9,7 +9,7 @@ export const ui = {
   txPage: 200,
   filters: {
     q: '',
-    type: 'all',
+    type: 'expense',
     accountId: '',
     categoryId: '',
     personId: '',
@@ -23,7 +23,7 @@ export function resetFilters(month = ui.month) {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   ui.filters = {
     q: '',
-    type: 'all',
+    type: 'expense',
     accountId: '',
     categoryId: '',
     personId: '',
