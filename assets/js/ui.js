@@ -5,7 +5,6 @@ import { addMonths, monthOf, todayISO } from './model.js';
 export const ui = {
   route: 'dashboard',
   month: monthOf(todayISO()),
-  basis: 'cash',
   cardId: null,
   txPage: 200,
   filters: {
@@ -55,6 +54,7 @@ const ICONS = {
   trash: '<path d="M3.5 6h17M8.5 6V3.8h7V6M18.8 6l-1 14.2H6.2L5.2 6"/><path d="M10 10.5v6M14 10.5v6"/>',
   search: '<circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4.4-4.4"/>',
   download: '<path d="M12 3.5v11.5"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 20.5h16"/>',
+  image: '<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="8.8" cy="10" r="1.7"/><path d="m4 17.5 4.6-4.6 3.4 3.4 2.4-2.4 5.3 5.3"/>',
   upload: '<path d="M12 20.5V9"/><path d="m7.5 13.5 4.5-4.5 4.5 4.5"/><path d="M4 3.5h16"/>',
   chevronLeft: '<path d="m14.5 5-7 7 7 7"/>',
   chevronRight: '<path d="m9.5 5 7 7-7 7"/>',
@@ -105,9 +105,10 @@ export function toast(message, kind = '') {
   while (root.children.length >= 3) root.firstElementChild.remove();
   root.appendChild(el);
   setTimeout(() => {
-    el.style.transition = 'opacity .2s';
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 220);
+    el.classList.add('out');
+    const remove = () => el.remove();
+    el.addEventListener('animationend', remove, { once: true });
+    setTimeout(remove, 400);
   }, kind === 'error' ? 5200 : 2800);
 }
 
@@ -134,8 +135,12 @@ export function openModal({ title, body, footer = '', narrow = false, onMount, o
   root.appendChild(backdrop);
   document.body.classList.add('modal-open');
 
+  let closing = false;
   const close = () => {
-    backdrop.remove();
+    if (closing) return;
+    closing = true;
+    backdrop.classList.add('closing');
+    setTimeout(() => backdrop.remove(), 140);
     modalStack = modalStack.filter((m) => m !== close);
     if (!modalStack.length) document.body.classList.remove('modal-open');
     if (onClose) onClose();
@@ -219,7 +224,7 @@ export function monthNavHTML() {
   return `
     <div class="month-nav">
       <button class="btn btn-icon" type="button" data-action="month-prev" aria-label="Mês anterior">${icon('chevronLeft')}</button>
-      <div class="month-label">${esc(monthLabelCap(ui.month))}<small>${ui.basis === 'cash' ? 'por vencimento' : 'por data da compra'}</small></div>
+      <div class="month-label">${esc(monthLabelCap(ui.month))}</div>
       <button class="btn btn-icon" type="button" data-action="month-next" aria-label="Próximo mês">${icon('chevronRight')}</button>
     </div>`;
 }

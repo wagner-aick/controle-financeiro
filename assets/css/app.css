@@ -311,14 +311,6 @@ a {
   letter-spacing: -0.01em;
 }
 
-.month-label small {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 /* ------------------------------------------------------------ botões */
 
@@ -731,6 +723,71 @@ a {
   gap: 8px;
 }
 
+.row-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.row-lead-text {
+  min-width: 0;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--mk-size, 28px);
+  height: var(--mk-size, 28px);
+  border-radius: calc(var(--mk-size, 28px) * 0.3);
+  background: var(--mk-bg, var(--surface-2));
+  color: var(--mk-fg, var(--ink-2));
+  font-size: calc(var(--mk-size, 28px) * 0.38);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.mark-line {
+  border: 1px solid var(--line);
+}
+
+.mark-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.mark-tile {
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.mark-tile:hover {
+  border-color: var(--line-strong);
+}
+
+.mark-tile.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.mark-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 5px;
+  background: var(--line);
+}
+
 .mb-sm { margin-bottom: 10px; }
 .mt-sm { margin-top: 12px; }
 .form-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
@@ -1018,6 +1075,16 @@ textarea.input {
   transition: border-color 0.12s, box-shadow 0.12s;
 }
 
+input.input,
+select.input,
+select.select {
+  height: 36px;
+  min-height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+}
+
 .input::placeholder { color: var(--muted); }
 
 .input:focus,
@@ -1131,6 +1198,9 @@ textarea.input {
 }
 
 .chip-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
   border-radius: var(--radius-sm);
@@ -1229,7 +1299,7 @@ textarea.input {
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow-pop);
-  animation: rise 0.14s ease-out;
+  animation: modalIn var(--dur) var(--ease) both;
 }
 
 .modal > form {
@@ -1464,6 +1534,123 @@ body.modal-open { overflow: hidden; }
   .kpi-note { font-size: 11px; }
   .btn-label { display: none; }
   .topbar-right .btn { padding: 6px 10px; }
+}
+
+
+/* ------------------------------------------------------------ movimento */
+
+:root {
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+}
+
+.btn,
+.btn-icon,
+.link-btn,
+.chip-option,
+.seg button,
+.nav-item,
+.mobile-nav a,
+.sync-badge,
+.row,
+.row-head,
+.row-group,
+.cat-row,
+.input,
+.select,
+.check-row,
+.toast {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.btn:active:not(:disabled),
+.btn-icon:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bar > span {
+  transition: width 420ms var(--ease), background-color var(--dur) var(--ease);
+}
+
+.view.enter {
+  animation: viewIn var(--dur-slow) var(--ease) both;
+}
+
+.inv-detail {
+  animation: rise 200ms var(--ease) both;
+}
+
+.toast {
+  animation: toastIn 200ms var(--ease);
+}
+
+.toast.out {
+  animation: toastOut var(--dur) var(--ease) both;
+}
+
+.modal-backdrop.closing {
+  animation: fadeOut var(--dur-fast) var(--ease) both;
+  pointer-events: none;
+}
+
+.modal-backdrop.closing .modal {
+  animation: modalOut var(--dur-fast) var(--ease) both;
+}
+
+.sync-badge[data-state="syncing"] .sync-dot {
+  animation: pulse 1s var(--ease) infinite;
+}
+
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+
+@keyframes modalOut {
+  to { opacity: 0; transform: translateY(4px) scale(0.99); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 @media print {

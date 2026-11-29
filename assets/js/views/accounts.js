@@ -8,6 +8,7 @@ import { accountBalance, nextOpenInvoice, todayISO, monthOf } from '../model.js'
 import { brl, moneyInput, parseMoney, monthLabelCap } from '../format.js';
 import { ui, esc, icon, toast, openModal, confirmDialog } from '../ui.js';
 import { emptyState, creditAccounts, cardMeta } from '../components.js';
+import { accountMark, pickerHTML, guessIcon } from '../brands.js';
 
 export function openAccountForm({ id = null } = {}) {
   const editing = id ? state.accounts.find((a) => a.id === id) : null;
@@ -24,6 +25,10 @@ export function openAccountForm({ id = null } = {}) {
         <input id="a-name" name="name" class="input" maxlength="40" required
           placeholder="${kind === 'credit' ? 'Ex.: Cartão principal' : 'Ex.: Conta corrente'}"
           value="${esc(editing?.name || '')}" />
+      </div>
+      <div class="field span-2">
+        <label>Ícone</label>
+        <div id="a-mark">${pickerHTML(editing?.icon || '', kind)}</div>
       </div>
       <div class="field" data-credit>
         <label for="a-closing">Dia de fechamento</label>
@@ -60,6 +65,31 @@ export function openAccountForm({ id = null } = {}) {
     onMount: ({ modal, form, close }) => {
       const seg = modal.querySelector('[data-seg="kind"]');
       const errors = modal.querySelector('#a-errors');
+      const nameEl = modal.querySelector('#a-name');
+      const markWrap = modal.querySelector('#a-mark');
+      let icon = editing?.icon || '';
+      let iconManual = Boolean(editing?.icon);
+
+      const renderMarks = () => {
+        markWrap.innerHTML = pickerHTML(icon, kind);
+        markWrap.querySelectorAll('[data-mark]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            icon = btn.dataset.mark;
+            iconManual = true;
+            renderMarks();
+          });
+        });
+      };
+      renderMarks();
+
+      nameEl.addEventListener('input', () => {
+        if (iconManual) return;
+        const guess = guessIcon(nameEl.value);
+        if (guess !== icon) {
+          icon = guess;
+          renderMarks();
+        }
+      });
 
       const syncKind = () => {
         modal.querySelectorAll('[data-credit]').forEach((el) => { el.hidden = kind !== 'credit'; });
@@ -70,6 +100,7 @@ export function openAccountForm({ id = null } = {}) {
           kind = btn.dataset.value;
           seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
           syncKind();
+          renderMarks();
         });
       });
       syncKind();
@@ -99,6 +130,7 @@ export function openAccountForm({ id = null } = {}) {
           ...(editing || {}),
           name,
           kind,
+          icon,
           closingDay: kind === 'credit' ? closingDay : null,
           dueDay: kind === 'credit' ? dueDay : null,
           limitCents: kind === 'credit' ? limitCents : 0,
@@ -140,8 +172,13 @@ export function renderAccounts(root) {
     return `
       <div class="row row-2">
         <div class="row-main">
-          <div class="desc-title">${esc(card.name)}</div>
-          <div class="desc-sub">${esc(cardMeta(card))}</div>
+          <div class="row-lead">
+            ${accountMark(card, 30)}
+            <div class="row-lead-text">
+              <div class="desc-title">${esc(card.name)}</div>
+              <div class="desc-sub">${esc(cardMeta(card))}</div>
+            </div>
+          </div>
         </div>
         <div class="row-side">
           <div class="c-amount">
@@ -164,8 +201,13 @@ export function renderAccounts(root) {
     return `
       <div class="row row-2">
         <div class="row-main">
-          <div class="desc-title">${esc(account.name)}</div>
-          <div class="desc-sub">${brl(spent)} em gastos · ${esc(monthLabelCap(ui.month, { short: true }))}</div>
+          <div class="row-lead">
+            ${accountMark(account, 30)}
+            <div class="row-lead-text">
+              <div class="desc-title">${esc(account.name)}</div>
+              <div class="desc-sub">${brl(spent)} em gastos · ${esc(monthLabelCap(ui.month, { short: true }))}</div>
+            </div>
+          </div>
         </div>
         <div class="row-side">
           <div class="c-amount ${balance < 0 ? 'neg' : ''}">

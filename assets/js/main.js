@@ -82,6 +82,8 @@ function renderSyncBadge() {
   badge.title = syncStatus.message || 'Abrir ajustes de sincronização';
 }
 
+let lastRoute = null;
+
 function renderView() {
   if (!state.ready) return;
   const route = currentRoute();
@@ -91,6 +93,12 @@ function renderView() {
   renderSyncBadge();
   const view = document.getElementById('view');
   ROUTES[route].render(view);
+  if (route !== lastRoute) {
+    lastRoute = route;
+    view.classList.remove('enter');
+    void view.offsetWidth;
+    view.classList.add('enter');
+  }
 }
 
 function boot() {

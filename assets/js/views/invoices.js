@@ -3,6 +3,7 @@ import { invoiceList, invoiceDates, entriesFor, addMonths, todayISO, monthOf } f
 import { brl, dateBR, dateShort, monthLabelCap, toCSV, downloadFile, todayStamp, pct, daysUntil } from '../format.js';
 import { ui, esc, icon, toast } from '../ui.js';
 import { invoiceStatus, emptyState, creditAccounts, cardMeta } from '../components.js';
+import { accountMark } from '../brands.js';
 
 let expanded = new Set();
 
@@ -77,7 +78,7 @@ export function renderInvoices(root) {
     </div>
 
     ${cards.length > 1 ? `<div class="chips-select spaced">
-      ${cards.map((card) => `<button type="button" class="chip-option ${card.id === active.id ? 'on' : ''}" data-card="${esc(card.id)}">${esc(card.name)}</button>`).join('')}
+      ${cards.map((card) => `<button type="button" class="chip-option ${card.id === active.id ? 'on' : ''}" data-card="${esc(card.id)}">${accountMark(card, 16)}${esc(card.name)}</button>`).join('')}
     </div>` : ''}
 
     <section class="panel">

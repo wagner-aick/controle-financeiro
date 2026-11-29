@@ -4,6 +4,7 @@ import { brl, dateBR, monthLabelCap, toCSV, downloadFile, todayStamp } from '../
 import { ui, esc, icon, debounce, toast, resetFilters } from '../ui.js';
 import { txRowHTML, txHeadHTML, emptyState } from '../components.js';
 import { openTransactionForm, deleteTransactionFlow } from '../forms.js';
+import { exportStatementImage } from '../image-export.js';
 
 function monthOptions(selected, anyLabel = '') {
   const refs = new Set();
@@ -71,6 +72,7 @@ export function renderTransactions(root) {
           <div class="filter-actions">
             <button class="btn btn-sm" type="button" data-clear>Limpar</button>
             <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
+            <button class="btn btn-sm" type="button" data-export-img title="Exportar os gastos filtrados em imagem">${icon('image', 14)} PNG</button>
           </div>
         </div>
         <div class="field f-narrow">
@@ -211,6 +213,24 @@ export function renderTransactions(root) {
   });
 
   form.querySelector('[data-export]').addEventListener('click', () => exportTransactionsCSV());
+
+  form.querySelector('[data-export-img]').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const rows = filterTransactions().filter((tx) => tx.type === 'expense');
+    if (!rows.length) {
+      toast('Nenhum gasto para exportar com os filtros atuais.', 'error');
+      return;
+    }
+    button.disabled = true;
+    try {
+      const pages = await exportStatementImage(rows);
+      toast(pages > 1 ? `Extrato exportado em ${pages} imagens.` : 'Extrato de gastos exportado em imagem.');
+    } catch {
+      toast('Não foi possível gerar a imagem.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   listEl.addEventListener('click', (event) => {
     const edit = event.target.closest('[data-edit]');

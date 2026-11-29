@@ -12,10 +12,11 @@ import { brl, pct, monthLabelCap } from '../format.js';
 import { ui, esc, icon } from '../ui.js';
 import { txRowHTML, txHeadHTML, invoiceStatus, emptyState, creditAccounts } from '../components.js';
 import { openTransactionForm } from '../forms.js';
+import { accountMark } from '../brands.js';
 
 export function renderDashboard(root) {
   const today = todayISO();
-  const summary = monthlySummary(state.transactions, state.accounts, ui.month, { basis: ui.basis });
+  const summary = monthlySummary(state.transactions, state.accounts, ui.month);
   const balances = balancesByPerson(state.transactions, state.settlements, state.settings.personId);
   const toReceive = balances.reduce((sum, b) => sum + Math.max(0, b.openToReceiveCents), 0);
   const toPay = balances.reduce((sum, b) => sum + Math.max(0, b.openToPayCents), 0);
@@ -58,11 +59,7 @@ export function renderDashboard(root) {
     <div class="page-head">
       <div>
         <h1 class="page-title">Visão geral</h1>
-        <p class="page-sub">${esc(monthLabelCap(ui.month))} · ${ui.basis === 'cash' ? 'o que sai e entra no mês' : 'compras pela data'}</p>
-      </div>
-      <div class="seg" role="group" aria-label="Base do cálculo">
-        <button type="button" data-basis="cash" class="${ui.basis === 'cash' ? 'on' : ''}">Vencimentos</button>
-        <button type="button" data-basis="purchase" class="${ui.basis === 'purchase' ? 'on' : ''}">Compras</button>
+        <p class="page-sub">${esc(monthLabelCap(ui.month))} · o que sai e entra no mês</p>
       </div>
     </div>
 
@@ -151,7 +148,7 @@ export function renderDashboard(root) {
               <span>Total em saídas</span>
               <strong>${brl(summary.expenseCents)}</strong>
             </div>
-          ` : emptyState({ title: 'Sem gastos no período', text: ui.basis === 'cash' ? 'Nenhuma fatura ou gasto à vista vence neste mês.' : 'Nenhuma compra registrada neste mês.' })}
+          ` : emptyState({ title: 'Sem gastos no período', text: 'Nenhuma fatura ou gasto à vista vence neste mês.' })}
         </div>
       </section>
 
@@ -166,9 +163,12 @@ export function renderDashboard(root) {
               const status = invoiceStatus(invoice, today);
               return `
                 <div class="row row-2">
-                  <div>
-                    <div class="desc-title">${esc(card.name)}</div>
-                    <div class="desc-sub">fatura ${esc(monthLabelCap(invoice.ref, { short: true }))} · ${esc(status.label)}</div>
+                  <div class="row-lead">
+                    ${accountMark(card, 24)}
+                    <div class="row-lead-text">
+                      <div class="desc-title">${esc(card.name)}</div>
+                      <div class="desc-sub">fatura ${esc(monthLabelCap(invoice.ref, { short: true }))} · ${esc(status.label)}</div>
+                    </div>
                   </div>
                   <div class="c-amount">${brl(invoice.totalCents)}</div>
                 </div>`;
@@ -218,12 +218,6 @@ export function renderDashboard(root) {
     </div>
   `;
 
-  root.querySelectorAll('[data-basis]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.basis = btn.dataset.basis;
-      renderDashboard(root);
-    });
-  });
   root.querySelectorAll('[data-go]').forEach((el) => {
     el.addEventListener('click', () => { location.hash = el.dataset.go; });
   });
