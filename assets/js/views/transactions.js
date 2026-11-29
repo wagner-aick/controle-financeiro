@@ -63,9 +63,15 @@ export function renderTransactions(root) {
 
     <form class="panel" id="filter-form" autocomplete="off">
       <div class="panel-body pad-sm filters">
-        <div class="field f-search">
-          <input id="f-search" class="input input-search" name="q" placeholder="Buscar por descrição, categoria, conta"
-            value="${esc(ui.filters.q)}" aria-label="Buscar lançamentos" />
+        <div class="filter-search">
+          <div class="field f-search">
+            <input id="f-search" class="input input-search" name="q" placeholder="Buscar por descrição, categoria, conta"
+              value="${esc(ui.filters.q)}" aria-label="Buscar lançamentos" />
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-sm" type="button" data-clear>Limpar</button>
+            <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
+          </div>
         </div>
         <div class="field f-narrow">
           <select class="select" name="type" aria-label="Tipo">
@@ -92,22 +98,18 @@ export function renderTransactions(root) {
             ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === ui.filters.personId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
           </select>
         </div>
-        <div class="field">
-          <label for="f-from">Período</label>
+        <div class="field f-period">
           <div class="period-row">
+            <span class="period-sep" aria-hidden="true">de</span>
             <select class="select" id="f-from" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
-            <span class="period-sep">até</span>
+            <span class="period-sep" aria-hidden="true">até</span>
             <select class="select" id="f-to" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
           </div>
-        </div>
-        <div class="filter-actions">
-          <button class="btn btn-sm" type="button" data-clear>Limpar</button>
-          <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
         </div>
       </div>
     </form>
 
-    <section class="panel" style="margin-top:14px">
+    <section class="panel">
       <div class="panel-head" id="tx-summary"></div>
       <div class="panel-body tight" id="tx-list"></div>
     </section>
@@ -124,8 +126,8 @@ export function renderTransactions(root) {
 
     summaryEl.innerHTML = `
       <div class="panel-title">${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}</div>
-      <div style="display:flex;gap:14px;font-size:12px;font-variant-numeric:tabular-nums">
-        <span class="muted">Saídas <strong style="color:var(--ink)">${brl(expenses)}</strong></span>
+      <div class="tx-totals">
+        <span class="muted">Saídas <strong>${brl(expenses)}</strong></span>
         <span class="muted">Entradas <strong class="pos">${brl(incomes)}</strong></span>
       </div>`;
 

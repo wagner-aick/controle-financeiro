@@ -82,7 +82,7 @@ function askPassphrase({ title = 'Senha do backup', confirm = false } = {}) {
   });
 }
 
-function categoryForm({ id = null } = {}) {
+function categoryForm({ id = null, kind = 'expense' } = {}) {
   const editing = id ? state.categories.find((c) => c.id === id) : null;
   openModal({
     title: editing ? 'Editar categoria' : 'Nova categoria',
@@ -95,8 +95,8 @@ function categoryForm({ id = null } = {}) {
       <div class="field">
         <label for="c-kind">Usar em</label>
         <select id="c-kind" class="select">
-          <option value="expense" ${editing?.kind !== 'income' ? 'selected' : ''}>Despesas</option>
-          <option value="income" ${editing?.kind === 'income' ? 'selected' : ''}>Receitas</option>
+          <option value="expense" ${(editing?.kind || kind) !== 'income' ? 'selected' : ''}>Despesas</option>
+          <option value="income" ${(editing?.kind || kind) === 'income' ? 'selected' : ''}>Receitas</option>
         </select>
       </div>
     `,
@@ -225,12 +225,12 @@ function categoryRows(kind) {
   return list.map((c) => {
     const used = categoryUsage(c.id);
     return `
-      <div class="row row-2" style="padding:8px 0;border-bottom:1px solid var(--line)">
-        <div style="min-width:0">
-          <div class="desc-title" style="font-weight:400">${esc(c.name)}</div>
+      <div class="cat-row">
+        <div class="cat-row-main">
+          <div class="desc-title">${esc(c.name)}</div>
           <div class="desc-sub">${used ? `${used} ${used === 1 ? 'lançamento' : 'lançamentos'}` : 'sem uso'}</div>
         </div>
-        <div style="display:flex;gap:2px">
+        <div class="cat-row-actions">
           <button class="btn btn-icon" type="button" data-edit-cat="${esc(c.id)}" aria-label="Editar ${esc(c.name)}">${icon('pencil', 13)}</button>
           <button class="btn btn-icon btn-danger" type="button" data-del-cat="${esc(c.id)}" aria-label="Excluir ${esc(c.name)}">${icon('trash', 13)}</button>
         </div>
@@ -258,21 +258,23 @@ export function renderSettings(root) {
       </div>
     </div>
 
-    <div class="grid-2">
+    <div class="grid-2 top">
       <section class="panel">
         <div class="panel-head"><div class="panel-title">Orçamento do mês</div></div>
-        <form class="panel-body" id="budget-form" style="display:grid;gap:14px">
-          <div class="field">
-            <label for="b-budget">Limite mensal de gastos</label>
-            <input id="b-budget" class="input" inputmode="decimal" placeholder="0,00" value="${state.settings.monthlyBudgetCents ? moneyInput(state.settings.monthlyBudgetCents) : ''}" />
-            <span class="field-hint">Deixe vazio para usar a renda do mês como referência.</span>
+        <form class="panel-body" id="budget-form">
+          <div class="grid-form">
+            <div class="field">
+              <label for="b-budget">Limite mensal de gastos</label>
+              <input id="b-budget" class="input" inputmode="decimal" placeholder="0,00" value="${state.settings.monthlyBudgetCents ? moneyInput(state.settings.monthlyBudgetCents) : ''}" />
+              <span class="field-hint">Vazio usa a renda do mês.</span>
+            </div>
+            <div class="field">
+              <label for="b-reserve">Reserva a preservar</label>
+              <input id="b-reserve" class="input" inputmode="decimal" placeholder="0,00" value="${state.settings.reserveCents ? moneyInput(state.settings.reserveCents) : ''}" />
+              <span class="field-hint">Fora do disponível para gastar.</span>
+            </div>
           </div>
-          <div class="field">
-            <label for="b-reserve">Reserva a preservar</label>
-            <input id="b-reserve" class="input" inputmode="decimal" placeholder="0,00" value="${state.settings.reserveCents ? moneyInput(state.settings.reserveCents) : ''}" />
-            <span class="field-hint">Valor que não deve ser contado como disponível para gastar.</span>
-          </div>
-          <div><button class="btn btn-primary" type="submit">Salvar</button></div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Salvar</button></div>
         </form>
       </section>
 
@@ -281,12 +283,12 @@ export function renderSettings(root) {
           <div class="panel-title">Sincronização</div>
           <span class="chip ${syncStatus.state === 'ok' ? 'chip-accent' : syncStatus.state === 'error' ? 'chip-neg' : ''}">${esc(statusText)}</span>
         </div>
-        <div class="panel-body" style="display:grid;gap:12px">
+        <div class="panel-body">
           ${cfg ? `
-            <div class="desc-sub" style="font-size:12.5px">${esc(cfg.owner)}/${esc(cfg.repo)} · ${esc(cfg.branch || 'main')}</div>
-            ${syncStatus.lastSyncAt ? `<div class="desc-sub">último envio ${esc(new Date(syncStatus.lastSyncAt).toLocaleString('pt-BR'))}</div>` : ''}
-          ` : `<p class="field-hint">Opcional. Mantém os mesmos dados no computador e no celular usando um repositório privado no GitHub. O arquivo vai criptografado.</p>`}
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <div class="desc-sub mb-sm">${esc(cfg.owner)}/${esc(cfg.repo)} · ${esc(cfg.branch || 'main')}</div>
+            ${syncStatus.lastSyncAt ? `<div class="desc-sub mb-sm">último envio ${esc(new Date(syncStatus.lastSyncAt).toLocaleString('pt-BR'))}</div>` : ''}
+          ` : `<p class="field-hint mb-sm">Opcional. Mantém os mesmos dados no computador e no celular usando um repositório privado no GitHub. O arquivo vai criptografado.</p>`}
+          <div class="btn-group">
             <button class="btn" type="button" data-sync-config>${cfg ? 'Editar' : 'Configurar'}</button>
             ${cfg ? `
               <button class="btn" type="button" data-sync-push>${icon('upload', 14)} Enviar</button>
@@ -298,51 +300,58 @@ export function renderSettings(root) {
       </section>
     </div>
 
-    <div class="grid-2" style="margin-top:14px">
+    <div class="grid-2 top">
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">Categorias de despesa</div>
-          <button class="btn btn-sm" type="button" data-new-cat>Nova</button>
+          <button class="btn btn-sm" type="button" data-new-cat="expense">Nova</button>
         </div>
-        <div class="panel-body">${categoryRows('expense') || '<p class="field-hint">Nenhuma categoria.</p>'}</div>
-      </section>
-      <section class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Categorias de receita</div>
-          <button class="btn btn-sm" type="button" data-new-cat>Nova</button>
+        <div class="panel-body">
+          ${categoryRows('expense') || '<p class="field-hint">Nenhuma categoria.</p>'}
         </div>
-        <div class="panel-body">${categoryRows('income') || '<p class="field-hint">Nenhuma categoria.</p>'}</div>
       </section>
+
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Categorias de receita</div>
+            <button class="btn btn-sm" type="button" data-new-cat="income">Nova</button>
+          </div>
+          <div class="panel-body">
+            ${categoryRows('income') || '<p class="field-hint">Nenhuma categoria.</p>'}
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">Dados</div></div>
+          <div class="panel-body">
+            <div class="btn-group">
+              <button class="btn" type="button" data-export-csv>${icon('download', 14)} Lançamentos em CSV</button>
+              <button class="btn" type="button" data-export-json>${icon('download', 14)} Backup JSON</button>
+              <button class="btn" type="button" data-export-enc>${icon('lock', 14)} Backup criptografado</button>
+              <button class="btn" type="button" data-import>${icon('upload', 14)} Restaurar backup</button>
+              <button class="btn btn-danger" type="button" data-reset>Apagar tudo</button>
+            </div>
+            <p class="field-hint mt-sm">
+              ${state.transactions.length} lançamentos · ${state.accounts.length} contas e cartões · ${state.people.length} pessoas.
+              O backup JSON contém os dados em texto aberto: guarde com cuidado. O backup criptografado usa AES-256 com a sua senha.
+            </p>
+            <input type="file" id="import-file" accept=".json,application/json" hidden />
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">Privacidade</div></div>
+          <div class="panel-body">
+            <p class="field-hint prose">
+              Este app não tem servidor. Os dados ficam no armazenamento do seu navegador (IndexedDB) neste dispositivo.
+              Nada é enviado para terceiros, exceto o backup criptografado que você optar por enviar ao seu próprio repositório privado.
+              Se limpar os dados do navegador, restaure pelo backup.
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
-
-    <section class="panel" style="margin-top:14px">
-      <div class="panel-head"><div class="panel-title">Dados</div></div>
-      <div class="panel-body" style="display:grid;gap:10px">
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button class="btn" type="button" data-export-csv>${icon('download', 14)} Lançamentos em CSV</button>
-          <button class="btn" type="button" data-export-json>${icon('download', 14)} Backup JSON</button>
-          <button class="btn" type="button" data-export-enc>${icon('lock', 14)} Backup criptografado</button>
-          <button class="btn" type="button" data-import>${icon('upload', 14)} Restaurar backup</button>
-          <button class="btn btn-danger" type="button" data-reset>Apagar tudo</button>
-        </div>
-        <p class="field-hint">
-          ${state.transactions.length} lançamentos · ${state.accounts.length} contas e cartões · ${state.people.length} pessoas.
-          O backup JSON contém os dados em texto aberto: guarde com cuidado. O backup criptografado usa AES-256 com a sua senha.
-        </p>
-        <input type="file" id="import-file" accept=".json,application/json" hidden />
-      </div>
-    </section>
-
-    <section class="panel" style="margin-top:14px">
-      <div class="panel-head"><div class="panel-title">Privacidade</div></div>
-      <div class="panel-body">
-        <p class="field-hint" style="font-size:12.5px">
-          Este app não tem servidor. Os dados ficam no armazenamento do seu navegador (IndexedDB) neste dispositivo.
-          Nada é enviado para terceiros, exceto o backup criptografado que você optar por enviar ao seu próprio repositório privado.
-          Se limpar os dados do navegador, restaure pelo backup.
-        </p>
-      </div>
-    </section>
   `;
 
   root.querySelector('#budget-form').addEventListener('submit', async (event) => {
@@ -355,7 +364,7 @@ export function renderSettings(root) {
     renderSettings(root);
   });
 
-  root.querySelectorAll('[data-new-cat]').forEach((btn) => btn.addEventListener('click', () => categoryForm()));
+  root.querySelectorAll('[data-new-cat]').forEach((btn) => btn.addEventListener('click', () => categoryForm({ kind: btn.dataset.newCat })));
   root.querySelectorAll('[data-edit-cat]').forEach((btn) => {
     btn.addEventListener('click', () => categoryForm({ id: btn.dataset.editCat }));
   });

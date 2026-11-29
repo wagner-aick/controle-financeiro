@@ -1,6 +1,6 @@
 import { state } from '../store.js';
 import { invoiceList, invoiceDates, entriesFor, addMonths, todayISO, monthOf } from '../model.js';
-import { brl, dateBR, dateShort, monthLabelCap, toCSV, downloadFile, todayStamp, pct } from '../format.js';
+import { brl, dateBR, dateShort, monthLabelCap, toCSV, downloadFile, todayStamp, pct, daysUntil } from '../format.js';
 import { ui, esc, icon, toast } from '../ui.js';
 import { invoiceStatus, emptyState, creditAccounts, cardMeta } from '../components.js';
 
@@ -95,14 +95,17 @@ export function renderInvoices(root) {
       <div class="panel-body tight" id="invoice-list">
         ${rows.map((inv) => {
           const isOpen = expanded.has(inv.ref);
-          const status = inv.totalCents === 0 ? { label: 'sem lançamentos', kind: '' } : invoiceStatus(inv, today);
+          const status = invoiceStatus(inv, today);
+          const urgent = inv.totalCents > 0 && daysUntil(inv.due, today) <= 7;
           return `
             <div class="row row-invoice" data-ref="${inv.ref}" tabindex="0" role="button" aria-expanded="${isOpen}">
               <div class="inv-title">
-                <div class="desc-title">${esc(monthLabelCap(inv.ref))}</div>
+                <div class="desc-title">
+                  ${esc(monthLabelCap(inv.ref))}
+                  ${urgent ? `<span class="chip inv-chip ${status.kind ? `chip-${status.kind}` : ''}">${esc(status.label)}</span>` : ''}
+                </div>
                 <div class="desc-sub">fecha ${dateShort(inv.close)} · vence ${dateShort(inv.due)}</div>
               </div>
-              <div class="inv-status">${inv.totalCents > 0 ? `<span class="chip ${status.kind ? `chip-${status.kind}` : ''}">${esc(status.label)}</span>` : '<span class="chip">sem lançamentos</span>'}</div>
               <div class="c-amount inv-amount">${brl(inv.totalCents)}</div>
               <div class="muted inv-items">${inv.lines.length ? `${inv.lines.length} ${inv.lines.length === 1 ? 'item' : 'itens'}` : ''}</div>
               <div class="muted inv-chev">${icon(isOpen ? 'chevronDown' : 'chevronRight', 15)}</div>

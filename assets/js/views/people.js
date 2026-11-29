@@ -152,7 +152,7 @@ export function renderPeople(root) {
     <div class="kpis two">
       <div class="kpi">
         <div class="kpi-label">A receber</div>
-        <div class="kpi-value pos">${brl(totalReceive)}</div>
+        <div class="kpi-value ${totalReceive > 0 ? 'pos' : ''}">${brl(totalReceive)}</div>
         <div class="kpi-note">valores que outras pessoas devem a você</div>
       </div>
       <div class="kpi">
@@ -172,18 +172,17 @@ export function renderPeople(root) {
           const b = byId.get(person.id);
           const receive = b?.openToReceiveCents || 0;
           const pay = b?.openToPayCents || 0;
+          const net = receive - pay;
           return `
             <div class="row row-2">
               <div class="row-main">
                 <div class="desc-title">${esc(person.name)}</div>
-                <div class="desc-sub">
-                  ${receive > 0 ? `a receber ${brl(receive)}` : ''}
-                  ${receive > 0 && pay > 0 ? ' · ' : ''}
-                  ${pay > 0 ? `você deve ${brl(pay)}` : ''}
-                  ${receive <= 0 && pay <= 0 ? 'sem pendências' : ''}
-                </div>
+                ${receive > 0 && pay > 0 ? `<div class="desc-sub">a receber ${brl(receive)} · você deve ${brl(pay)}</div>` : ''}
               </div>
               <div class="row-side tight">
+                ${net === 0
+                  ? '<div class="c-amount muted">—<span class="inst">sem pendências</span></div>'
+                  : `<div class="c-amount ${net > 0 ? 'pos' : 'neg'}">${brl(Math.abs(net))}<span class="inst">${net > 0 ? 'a receber' : 'você deve'}</span></div>`}
                 <button class="btn btn-sm" type="button" data-settle="${esc(person.id)}">Acerto</button>
                 <button class="btn btn-icon" type="button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(person.name)}">${icon('pencil', 14)}</button>
                 <button class="btn btn-icon btn-danger" type="button" data-del-person="${esc(person.id)}" aria-label="Excluir ${esc(person.name)}">${icon('trash', 14)}</button>

@@ -10,7 +10,7 @@ import {
 } from '../model.js';
 import { brl, pct, monthLabelCap } from '../format.js';
 import { ui, esc, icon } from '../ui.js';
-import { txRowHTML, invoiceStatus, emptyState, creditAccounts } from '../components.js';
+import { txRowHTML, txHeadHTML, invoiceStatus, emptyState, creditAccounts } from '../components.js';
 import { openTransactionForm } from '../forms.js';
 
 export function renderDashboard(root) {
@@ -25,6 +25,8 @@ export function renderDashboard(root) {
     budgetCents: state.settings.monthlyBudgetCents,
   });
   const commitment = remainingCommitment(state.transactions, state.accounts, today);
+  const ongoing = commitment.items.filter((item) => (item.tx.installments?.count || 1) > 1);
+  const ongoingTotal = ongoing.reduce((sum, item) => sum + item.amountCents, 0);
   const cards = creditAccounts();
   const nextInvoices = cards
     .map((card) => ({ card, invoice: nextOpenInvoice(state.transactions, card, today) }))
@@ -35,8 +37,12 @@ export function renderDashboard(root) {
   const expenseLines = summary.lines.filter((l) => l.type === 'expense').length;
 
   const recent = [...state.transactions]
+    .filter((tx) => tx.date <= today)
     .sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)))
     .slice(0, 5);
+  const recentList = recent.length
+    ? recent
+    : [...state.transactions].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
 
   const categories = summary.byCategory
     .map((row) => ({ ...row, name: state.categories.find((c) => c.id === row.categoryId)?.name || 'Sem categoria' }))
@@ -75,7 +81,7 @@ export function renderDashboard(root) {
     <div class="kpis">
       <div class="kpi">
         <div class="kpi-label">${icon('arrowDown', 12)} Entradas</div>
-        <div class="kpi-value pos">${brl(summary.incomeCents)}</div>
+        <div class="kpi-value ${summary.incomeCents > 0 ? 'pos' : ''}">${brl(summary.incomeCents)}</div>
         <div class="kpi-note">${incomeLines ? `${incomeLines} ${incomeLines === 1 ? 'lançamento' : 'lançamentos'}` : 'nenhuma entrada'}</div>
       </div>
       <div class="kpi">
@@ -89,9 +95,15 @@ export function renderDashboard(root) {
         <div class="kpi-note">${summary.incomeCents > 0 ? `${pct(summary.expenseCents / summary.incomeCents)} da renda usada` : 'sem entradas no mês'}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">A receber</div>
-        <div class="kpi-value">${brl(toReceive)}</div>
-        <div class="kpi-note">${toPay > 0 ? `você deve ${brl(toPay)}` : balances.filter((b) => b.openToReceiveCents > 0).length ? 'de outras pessoas' : 'nada pendente'}</div>
+        <div class="kpi-label">${toPay > toReceive ? 'A pagar' : 'A receber'}</div>
+        <div class="kpi-value ${toPay > toReceive ? 'neg' : toReceive > 0 ? 'pos' : ''}">${brl(toPay > toReceive ? toPay : toReceive)}</div>
+        <div class="kpi-note">${toPay > 0 && toReceive > 0
+          ? `${toPay > toReceive ? `a receber ${brl(toReceive)}` : `você deve ${brl(toPay)}`}`
+          : toPay > 0
+            ? 'a outras pessoas'
+            : toReceive > 0
+              ? 'de outras pessoas'
+              : 'nada pendente'}</div>
       </div>
     </div>
 
@@ -105,21 +117,21 @@ export function renderDashboard(root) {
         <div class="budget">
           <div class="budget-top">
             <span class="muted" style="font-size:12px">${brl(summary.expenseCents)} de ${brl(capacity.ceilingCents)}</span>
-            <span class="budget-amount ${capacity.availableCents < 0 ? 'neg' : ''}">
+            <span class="budget-amount ${capacity.availableCents < 0 ? 'neg' : (ratio || 0) > 0.8 ? 'warn' : ''}">
               ${capacity.availableCents >= 0 ? `restam ${brl(capacity.availableCents)}` : `estourou ${brl(Math.abs(capacity.availableCents))}`}
             </span>
           </div>
           <div class="bar ${barClass}"><span style="width:${Math.min(100, Math.max(2, (ratio || 0) * 100))}%"></span></div>
           <div class="budget-top">
             <span class="muted" style="font-size:11.5px">${pct(ratio)} usado</span>
-            <span class="muted" style="font-size:11.5px">${commitment.total > 0 ? `${brl(commitment.total)} em parcelas futuras` : 'sem parcelas futuras'}</span>
+            <span class="muted" style="font-size:11.5px">${ongoingTotal > 0 ? `${brl(ongoingTotal)} em parcelas futuras` : 'sem parcelas futuras'}</span>
           </div>
         </div>
       </div>
     </section>` : ''}
 
     <div class="grid-2">
-      <section class="panel">
+      <section class="panel cat-panel">
         <div class="panel-head">
           <div class="panel-title">Gastos por categoria</div>
           <span class="panel-sub">${esc(monthLabelCap(ui.month, { short: true }))}</span>
@@ -135,69 +147,74 @@ export function renderDashboard(root) {
                 </div>`).join('')}
             </div>
             ${categories.length > shownCategories.length ? `<p class="field-hint" style="margin-top:12px">+ ${categories.length - shownCategories.length} categorias com gasto no mês</p>` : ''}
+            <div class="cat-foot">
+              <span>Total em saídas</span>
+              <strong>${brl(summary.expenseCents)}</strong>
+            </div>
           ` : emptyState({ title: 'Sem gastos no período', text: ui.basis === 'cash' ? 'Nenhuma fatura ou gasto à vista vence neste mês.' : 'Nenhuma compra registrada neste mês.' })}
         </div>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Próximas faturas</div>
-          <a class="link-btn" href="#/invoices">ver faturas</a>
-        </div>
-        <div class="panel-body tight">
-          ${nextInvoices.length ? nextInvoices.map(({ card, invoice }) => {
-            const status = invoiceStatus(invoice, today);
-            return `
-              <div class="row row-2">
-                <div>
-                  <div class="desc-title">${esc(card.name)}</div>
-                  <div class="desc-sub">fatura ${esc(monthLabelCap(invoice.ref, { short: true }))} · ${esc(status.label)}</div>
-                </div>
-                <div class="c-amount">${brl(invoice.totalCents)}</div>
-              </div>`;
-          }).join('') : cards.length
-            ? emptyState({ title: 'Sem faturas em aberto', text: 'As compras no cartão aparecem aqui assim que forem lançadas.' })
-            : emptyState({
-                title: 'Nenhum cartão cadastrado',
-                text: 'Cadastre um cartão com dia de fechamento e vencimento para o app calcular as faturas.',
-                actions: `<a class="btn" href="#/accounts">Cadastrar cartão</a>`,
-              })}
-        </div>
-      </section>
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Próximas faturas</div>
+            <a class="link-btn" href="#/invoices">ver faturas</a>
+          </div>
+          <div class="panel-body tight">
+            ${nextInvoices.length ? nextInvoices.map(({ card, invoice }) => {
+              const status = invoiceStatus(invoice, today);
+              return `
+                <div class="row row-2">
+                  <div>
+                    <div class="desc-title">${esc(card.name)}</div>
+                    <div class="desc-sub">fatura ${esc(monthLabelCap(invoice.ref, { short: true }))} · ${esc(status.label)}</div>
+                  </div>
+                  <div class="c-amount">${brl(invoice.totalCents)}</div>
+                </div>`;
+            }).join('') : cards.length
+              ? emptyState({ title: 'Sem faturas em aberto', text: 'As compras no cartão aparecem aqui assim que forem lançadas.' })
+              : emptyState({
+                  title: 'Nenhum cartão cadastrado',
+                  text: 'Cadastre um cartão com dia de fechamento e vencimento para o app calcular as faturas.',
+                  actions: `<a class="btn" href="#/accounts">Cadastrar cartão</a>`,
+                })}
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Parcelas em andamento</div>
+            <span class="panel-sub">${ongoingTotal > 0 ? brl(ongoingTotal) : ''}</span>
+          </div>
+          <div class="panel-body tight">
+            ${ongoing.length ? ongoing.slice(0, 4).map((item) => {
+              const entries = entriesFor(item.tx, item.account);
+              const paid = entries.length - item.entries.length;
+              return `
+                <div class="row row-2">
+                  <div>
+                    <div class="desc-title">${esc(item.tx.description)}</div>
+                    <div class="desc-sub">${paid}/${entries.length} pagas · até ${esc(monthLabelCap(item.last.ref, { short: true }))} · ${esc(item.account.name)}</div>
+                  </div>
+                  <div class="c-amount">${brl(item.amountCents)}<span class="inst">restante</span></div>
+                </div>`;
+            }).join('') : emptyState({ title: 'Nenhuma parcela futura', text: 'Compras parceladas no cartão aparecem aqui com a data da última parcela.' })}
+          </div>
+        </section>
+      </div>
     </div>
 
-    <div class="grid-2">
-      <section class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Parcelas em andamento</div>
-          <span class="panel-sub">${commitment.total > 0 ? brl(commitment.total) : ''}</span>
-        </div>
-        <div class="panel-body tight">
-          ${commitment.items.length ? commitment.items.slice(0, 5).map((item) => {
-            const entries = entriesFor(item.tx, item.account);
-            const paid = entries.length - item.entries.length;
-            return `
-              <div class="row row-2">
-                <div>
-                  <div class="desc-title">${esc(item.tx.description)}</div>
-                  <div class="desc-sub">${paid}/${entries.length} pagas · até ${esc(monthLabelCap(item.last.ref, { short: true }))} · ${esc(item.account.name)}</div>
-                </div>
-                <div class="c-amount">${brl(item.amountCents)}<span class="inst">restante</span></div>
-              </div>`;
-          }).join('') : emptyState({ title: 'Nenhuma parcela futura', text: 'Compras parceladas no cartão aparecem aqui com a data da última parcela.' })}
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Últimos lançamentos</div>
-          <a class="link-btn" href="#/transactions">ver todos</a>
-        </div>
-        <div class="panel-body tight">
-          ${recent.length ? recent.map((tx) => txRowHTML(tx, { interactive: false, actions: false, compact: true })).join('') : emptyState({ title: 'Nada por aqui ainda' })}
-        </div>
-      </section>
-    </div>
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Últimos lançamentos</div>
+        <a class="link-btn" href="#/transactions">ver todos</a>
+      </div>
+      ${recentList.length ? `
+        ${txHeadHTML()}
+        ${recentList.map((tx) => txRowHTML(tx, { interactive: false, actions: false })).join('')}
+      ` : `<div class="panel-body tight">${emptyState({ title: 'Nada por aqui ainda' })}</div>`}
+    </section>
     </div>
   `;
 

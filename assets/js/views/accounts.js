@@ -5,7 +5,7 @@ import {
   accountUsage,
 } from '../store.js';
 import { accountBalance, nextOpenInvoice, todayISO, monthOf } from '../model.js';
-import { brl, moneyInput, parseMoney } from '../format.js';
+import { brl, moneyInput, parseMoney, monthLabelCap } from '../format.js';
 import { ui, esc, icon, toast, openModal, confirmDialog } from '../ui.js';
 import { emptyState, creditAccounts, cardMeta } from '../components.js';
 
@@ -146,7 +146,7 @@ export function renderAccounts(root) {
         <div class="row-side">
           <div class="c-amount">
             ${next ? brl(next.totalCents) : '—'}
-            <span class="inst">${next ? `fatura ${next.ref.split('-')[1]}/${next.ref.slice(2, 4)}` : 'sem fatura aberta'}</span>
+            <span class="inst">${next ? `fatura ${esc(monthLabelCap(next.ref, { short: true }))}` : 'sem fatura aberta'}</span>
           </div>
           <div class="c-actions always">
             <button class="btn btn-icon" type="button" data-edit-account="${esc(card.id)}" aria-label="Editar">${icon('pencil', 14)}</button>
@@ -165,10 +165,10 @@ export function renderAccounts(root) {
       <div class="row row-2">
         <div class="row-main">
           <div class="desc-title">${esc(account.name)}</div>
-          <div class="desc-sub">${brl(spent)} em gastos em ${esc(ui.month.split('-').reverse().join('/'))}</div>
+          <div class="desc-sub">${brl(spent)} em gastos · ${esc(monthLabelCap(ui.month, { short: true }))}</div>
         </div>
         <div class="row-side">
-          <div class="c-amount">
+          <div class="c-amount ${balance < 0 ? 'neg' : ''}">
             ${brl(balance)}
             <span class="inst">saldo hoje</span>
           </div>
