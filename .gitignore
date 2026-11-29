@@ -1,0 +1,18 @@
+# dependências
+node_modules/
+package-lock.json
+
+# sistema
+.DS_Store
+Thumbs.db
+
+# dados locais e backups (nunca versionar)
+*.enc.json
+financas-*.json
+lancamentos-*.csv
+fatura-*.csv
+dados/
+
+# editores
+.vscode/
+.idea/

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Finanças</title>
+    <meta name="description" content="Controle financeiro pessoal. Dados no seu dispositivo." />
+    <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="brand" href="#/dashboard" aria-label="Finanças, início">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Finanças</span>
+        </a>
+        <nav id="nav" class="nav" aria-label="Principal"></nav>
+        <div class="sidebar-foot">
+          <button id="sync-badge" class="sync-badge" type="button" hidden></button>
+          <span class="privacy-note">Dados salvos neste dispositivo</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-left" id="topbar-left"></div>
+          <div class="topbar-right">
+            <button class="btn btn-primary" id="btn-new" type="button">
+              <span class="btn-plus" aria-hidden="true">+</span> Novo lançamento
+            </button>
+          </div>
+        </header>
+        <div id="view" class="view" tabindex="-1"></div>
+      </main>
+    </div>
+
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Principal"></nav>
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toasts" role="status" aria-live="polite"></div>
+
+    <script type="module" src="assets/js/main.js"></script>
+  </body>
+</html>
