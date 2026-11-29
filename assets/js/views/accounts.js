@@ -157,7 +157,7 @@ export function renderAccounts(root) {
   };
 
   const accountRow = (account) => {
-    const balance = accountBalance(state.transactions, account);
+    const balance = accountBalance(state.transactions, account, { asOf: todayISO() });
     const spent = state.transactions
       .filter((t) => t.type === 'expense' && t.accountId === account.id && monthOf(t.date) === ui.month)
       .reduce((sum, t) => sum + t.amountCents, 0);
@@ -170,7 +170,7 @@ export function renderAccounts(root) {
         <div style="display:flex;align-items:center;gap:16px">
           <div class="c-amount">
             ${brl(balance)}
-            <span class="inst">saldo</span>
+            <span class="inst">saldo hoje</span>
           </div>
           <div class="c-actions" style="opacity:1">
             <button class="btn btn-icon" type="button" data-edit-account="${esc(account.id)}" aria-label="Editar">${icon('pencil', 14)}</button>

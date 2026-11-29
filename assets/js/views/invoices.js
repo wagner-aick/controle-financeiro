@@ -99,7 +99,7 @@ export function renderInvoices(root) {
           return `
             <div class="row row-invoice" data-ref="${inv.ref}" tabindex="0" role="button" aria-expanded="${isOpen}">
               <div class="inv-title">
-                <div class="desc-title" style="text-transform:capitalize">${esc(monthLabelCap(inv.ref))}</div>
+                <div class="desc-title">${esc(monthLabelCap(inv.ref))}</div>
                 <div class="desc-sub">fecha ${dateShort(inv.close)} · vence ${dateShort(inv.due)}</div>
               </div>
               <div class="inv-status">${inv.totalCents > 0 ? `<span class="chip ${status.kind ? `chip-${status.kind}` : ''}">${esc(status.label)}</span>` : '<span class="chip">sem lançamentos</span>'}</div>

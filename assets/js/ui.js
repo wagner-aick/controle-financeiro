@@ -102,6 +102,7 @@ export function toast(message, kind = '') {
   const el = document.createElement('div');
   el.className = `toast ${kind}`.trim();
   el.textContent = message;
+  while (root.children.length >= 3) root.firstElementChild.remove();
   root.appendChild(el);
   setTimeout(() => {
     el.style.transition = 'opacity .2s';

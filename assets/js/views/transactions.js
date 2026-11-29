@@ -5,7 +5,7 @@ import { ui, esc, icon, debounce, toast, resetFilters } from '../ui.js';
 import { txRowHTML, txHeadHTML, emptyState } from '../components.js';
 import { openTransactionForm, deleteTransactionFlow } from '../forms.js';
 
-function monthOptions(selected) {
+function monthOptions(selected, anyLabel = '') {
   const refs = new Set();
   const now = new Date();
   for (let i = -18; i <= 12; i++) {
@@ -13,9 +13,12 @@ function monthOptions(selected) {
     refs.add(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
   }
   if (selected) refs.add(selected);
-  return [...refs].sort().reverse()
+  const options = [...refs].sort().reverse()
     .map((ref) => `<option value="${ref}" ${ref === selected ? 'selected' : ''}>${esc(monthLabelCap(ref, { short: true }))}</option>`)
     .join('');
+  return anyLabel
+    ? `<option value="" ${selected ? '' : 'selected'}>${esc(anyLabel)}</option>${options}`
+    : options;
 }
 
 export function filterTransactions() {
@@ -42,6 +45,10 @@ export function filterTransactions() {
 function filtersActive() {
   const f = ui.filters;
   return Boolean(f.q || f.type !== 'all' || f.accountId || f.categoryId || f.personId);
+}
+
+function hasAnyTransaction() {
+  return state.transactions.length > 0;
 }
 
 export function renderTransactions(root) {
@@ -85,11 +92,13 @@ export function renderTransactions(root) {
             ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === ui.filters.personId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
           </select>
         </div>
-        <div class="field" style="flex:0 1 118px">
-          <select class="select" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7))}</select>
+        <div class="field period" style="flex:0 1 156px">
+          <span class="period-label">de</span>
+          <select class="select" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
         </div>
-        <div class="field" style="flex:0 1 118px">
-          <select class="select" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7))}</select>
+        <div class="field period" style="flex:0 1 156px">
+          <span class="period-label">até</span>
+          <select class="select" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
         </div>
         <div style="display:flex;gap:6px;margin-left:auto">
           <button class="btn btn-sm" type="button" data-clear>Limpar</button>
@@ -121,10 +130,11 @@ export function renderTransactions(root) {
       </div>`;
 
     if (!rows.length) {
+      const empty = hasAnyTransaction();
       listEl.innerHTML = emptyState({
         title: 'Nenhum lançamento encontrado',
-        text: filtersActive() ? 'Tente limpar os filtros ou mudar o período.' : 'Registre seu primeiro gasto ou entrada para começar.',
-        actions: filtersActive()
+        text: empty ? 'Nada neste período. Ajuste o mês, limpe os filtros ou mude a busca.' : 'Registre seu primeiro gasto ou entrada para começar.',
+        actions: empty
           ? '<button class="btn" type="button" data-clear>Limpar filtros</button>'
           : '<button class="btn btn-primary" type="button" data-new>Novo lançamento</button>',
       });
@@ -177,11 +187,14 @@ export function renderTransactions(root) {
   form.querySelectorAll('select').forEach((select) => {
     select.addEventListener('change', () => {
       const name = select.name;
-      if (name === 'fromMonth') ui.filters.from = `${select.value}-01`;
+      if (name === 'fromMonth') ui.filters.from = select.value ? `${select.value}-01` : '';
       else if (name === 'toMonth') {
-        const [y, m] = select.value.split('-').map(Number);
-        const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-        ui.filters.to = `${select.value}-${String(last).padStart(2, '0')}`;
+        if (!select.value) ui.filters.to = '';
+        else {
+          const [y, m] = select.value.split('-').map(Number);
+          const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+          ui.filters.to = `${select.value}-${String(last).padStart(2, '0')}`;
+        }
       } else {
         ui.filters[name] = select.value;
       }

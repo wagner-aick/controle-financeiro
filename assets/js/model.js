@@ -297,11 +297,12 @@ export function balancesByPerson(transactions, settlements, meId) {
 }
 
 /** Saldo de uma conta comum (não cartão): saldo inicial + receitas - despesas. */
-export function accountBalance(transactions, account) {
+export function accountBalance(transactions, account, { asOf = '' } = {}) {
   if (!account || account.kind === 'credit') return null;
   let balance = account.openingBalanceCents || 0;
   for (const tx of transactions) {
     if (tx.accountId !== account.id) continue;
+    if (asOf && tx.date > asOf) continue;
     if (tx.type === 'income') balance += tx.amountCents;
     else if (tx.type === 'expense') balance -= tx.amountCents;
   }

@@ -315,7 +315,10 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
       });
       payerEl.addEventListener('change', renderPreview);
       benEl.addEventListener('change', renderPreview);
-      repeatEl?.addEventListener('change', renderPreview);
+      repeatEl?.addEventListener('change', () => {
+        repeatCountEl.disabled = !repeatEl.checked;
+        renderPreview();
+      });
       repeatCountEl?.addEventListener('input', renderPreview);
 
       methodEl.addEventListener('click', (e) => {

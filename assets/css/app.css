@@ -304,7 +304,6 @@ a {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  text-transform: capitalize;
 }
 
 .month-label small {
@@ -1022,6 +1021,10 @@ textarea.input {
 .modal {
   width: 100%;
   max-width: 620px;
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1029,11 +1032,18 @@ textarea.input {
   animation: rise 0.14s ease-out;
 }
 
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .modal.narrow { max-width: 420px; }
 
 .modal form { margin: 0; }
 
 .modal-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1052,9 +1062,13 @@ textarea.input {
   display: grid;
   gap: 15px;
   padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
 }
 
 .modal-foot {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1153,7 +1167,7 @@ body.modal-open { overflow: hidden; }
   .mobile-nav svg { width: 19px; height: 19px; }
   .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .modal-backdrop { padding: 16px 10px calc(16px + env(safe-area-inset-bottom)); }
-  .modal { max-width: 100%; }
+  .modal { max-width: 100%; max-height: calc(100dvh - 32px); }
 }
 
 @media (max-width: 760px) {
@@ -1246,3 +1260,18 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 760px) {
   .sep { display: inline; color: var(--line-strong); }
 }
+
+.field.period {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.period-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field.period .select { flex: 1 1 0; min-width: 0; }
