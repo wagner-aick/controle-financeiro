@@ -248,7 +248,7 @@ export function exportTransactionsCSV() {
     return;
   }
   const headers = [
-    'Data', 'Tipo', 'Descrição', 'Categoria', 'Conta/Cartão', 'Forma', 'Pago por',
+    'Data', 'Tipo', 'Descrição', 'Categoria', 'Conta/Cartão', 'Forma',
     'Responsável', 'Parcelas', 'Valor total', 'Valor da parcela', 'Primeira fatura',
     'Última fatura', 'Observações',
   ];
@@ -264,7 +264,6 @@ export function exportTransactionsCSV() {
       category?.name || '',
       account?.name || '',
       tx.method === 'credit' ? 'Crédito' : tx.method || '',
-      state.people.find((p) => p.id === tx.payerId)?.name || '',
       state.people.find((p) => p.id === tx.beneficiaryId)?.name || '',
       count > 1 ? `${count}x` : '1x',
       (tx.amountCents / 100).toFixed(2).replace('.', ','),

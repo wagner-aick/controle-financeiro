@@ -223,9 +223,9 @@ export function renderPeople(root) {
       <div class="panel-head"><div class="panel-title">Como usar</div></div>
       <div class="panel-body">
         <p class="field-hint prose">
-          No lançamento, escolha <strong>Pago por</strong> e <strong>Responsável pelo gasto</strong>.
-          Se você pagou algo que é de outra pessoa, o valor entra como a receber.
-          Se outra pessoa pagou algo seu, entra como a pagar.
+          No lançamento, escolha o <strong>Responsável pelo gasto</strong>.
+          Se o gasto é de outra pessoa, o valor fica como a receber dela.
+          Use <strong>Acerto</strong> quando o dinheiro entrar ou sair.
         </p>
       </div>
     </section>

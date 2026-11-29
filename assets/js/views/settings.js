@@ -392,7 +392,7 @@ export function renderSettings(root) {
 
   root.querySelector('[data-export-csv]').addEventListener('click', () => {
     if (!state.transactions.length) return toast('Nenhum lançamento para exportar.', 'error');
-    const headers = ['Data', 'Tipo', 'Descrição', 'Categoria', 'Conta', 'Forma', 'Pago por', 'Responsável', 'Parcelas', 'Valor', 'Observações'];
+    const headers = ['Data', 'Tipo', 'Descrição', 'Categoria', 'Conta', 'Forma', 'Responsável', 'Parcelas', 'Valor', 'Observações'];
     const rows = [...state.transactions]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((tx) => [
@@ -402,7 +402,6 @@ export function renderSettings(root) {
         state.categories.find((c) => c.id === tx.categoryId)?.name || '',
         state.accounts.find((a) => a.id === tx.accountId)?.name || '',
         tx.method || '',
-        state.people.find((p) => p.id === tx.payerId)?.name || '',
         state.people.find((p) => p.id === tx.beneficiaryId)?.name || '',
         `${tx.installments?.count || 1}x`,
         (tx.amountCents / 100).toFixed(2).replace('.', ','),

@@ -28,24 +28,13 @@ function defaultAccountId(tx) {
   return state.accounts.find((a) => a.kind === 'account')?.id || state.accounts[0]?.id || '';
 }
 
-function optionsFor(list, selected, labelFn = (x) => x.name) {
-  return list
-    .map((item) => `<option value="${esc(item.id)}" ${item.id === selected ? 'selected' : ''}>${esc(labelFn(item))}</option>`)
-    .join('');
-}
-
 function accountOptions(selected) {
   const accounts = state.accounts.filter((a) => !a.archived);
-  const cards = accounts.filter((a) => a.kind === 'credit');
   const plain = accounts.filter((a) => a.kind !== 'credit');
-  let html = '';
-  if (plain.length) {
-    html += `<optgroup label="Contas e dinheiro">${optionsFor(plain, selected)}</optgroup>`;
-  }
-  if (cards.length) {
-    html += `<optgroup label="Cartões de crédito">${optionsFor(cards, selected)}</optgroup>`;
-  }
-  return html;
+  const cards = accounts.filter((a) => a.kind === 'credit');
+  return [...plain, ...cards]
+    .map((a) => `<option value="${esc(a.id)}" ${a.id === selected ? 'selected' : ''}>${esc(a.name)}${a.kind === 'credit' ? ' · cartão' : ''}</option>`)
+    .join('');
 }
 
 function categoriesFor(type) {
@@ -68,7 +57,6 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
     categoryId: preset.categoryId || '',
     accountId: defaultAccountId(preset),
     method: preset.method || 'pix',
-    payerId: preset.payerId || state.settings.personId,
     beneficiaryId: preset.beneficiaryId || state.settings.personId,
     installments: null,
     notes: '',
@@ -132,14 +120,7 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         <input id="f-firstref" name="firstRef" type="month" class="input" />
       </div>
 
-      <div class="field">
-        <label for="f-payer">Pago por</label>
-        <select id="f-payer" name="payerId" class="select">
-          ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === base.payerId ? 'selected' : ''}>${esc(p.name)}${p.id === state.settings.personId ? ' (você)' : ''}</option>`).join('')}
-        </select>
-      </div>
-
-      <div class="field">
+      <div class="field span-2" id="wrap-beneficiary" ${state.people.length > 1 ? '' : 'hidden'}>
         <label for="f-beneficiary">Responsável pelo gasto</label>
         <select id="f-beneficiary" name="beneficiaryId" class="select">
           ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === base.beneficiaryId ? 'selected' : ''}>${esc(p.name)}${p.id === state.settings.personId ? ' (você)' : ''}</option>`).join('')}
@@ -191,7 +172,6 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
       const instWrap = $('#wrap-installments');
       const firstWrap = $('#wrap-firstref');
       const firstEl = $('#f-firstref');
-      const payerEl = $('#f-payer');
       const benEl = $('#f-beneficiary');
       const preview = $('#f-preview');
       const errorsEl = $('#f-errors');
@@ -219,10 +199,9 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         const credit = isCredit();
         if (credit) method = 'credit';
         methodWrap.hidden = false;
-        methodEl.innerHTML = METHODS.map((m) => {
-          const disabled = m === 'credit' && !cardAccounts().length && !credit;
-          return `<button type="button" class="chip-option ${method === m ? 'on' : ''}" data-method="${m}"${disabled ? ' disabled' : ''}>${methodLabel(m)}</button>`;
-        }).join('');
+        methodEl.innerHTML = METHODS.map((m) => (
+          `<button type="button" class="chip-option ${method === m ? 'on' : ''}" data-method="${m}">${methodLabel(m)}</button>`
+        )).join('');
         methodHint.hidden = Boolean(cardAccounts().length) || credit;
       }
 
@@ -275,13 +254,8 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
           );
         }
         const ben = benEl.value;
-        const payer = payerEl.value;
-        if (ben && payer && ben !== payer && cents > 0) {
-          if (payer === state.settings.personId) {
-            parts.push(`Fica a receber de ${personName(ben)}: ${brl(cents)}`);
-          } else if (ben === state.settings.personId) {
-            parts.push(`Você deve ${brl(cents)} a ${personName(payer)}`);
-          }
+        if (ben && ben !== state.settings.personId && cents > 0) {
+          parts.push(`Fica a receber de ${personName(ben)}: ${brl(cents)}`);
         }
         if (repeatEl?.checked && cents > 0) {
           const n = Math.max(2, Number(repeatCountEl.value) || 2);
@@ -334,7 +308,6 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         renderMethods();
         renderConditional();
       });
-      payerEl.addEventListener('change', renderPreview);
       benEl.addEventListener('change', renderPreview);
       repeatEl?.addEventListener('change', () => {
         repeatCountEl.disabled = !repeatEl.checked;
@@ -348,7 +321,10 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         const value = btn.dataset.method;
         if (value === 'credit') {
           const cards = cardAccounts();
-          if (!cards.length) return;
+          if (!cards.length) {
+            toast('Nenhum cartão cadastrado. Crie um em Contas para usar o crédito.', 'error');
+            return;
+          }
           if (!isCredit()) {
             const target = cards.find((a) => a.id === state.settings.lastAccountId) || cards[0];
             accEl.value = target.id;
@@ -393,7 +369,7 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
           categoryId: catEl.value || null,
           accountId: accEl.value,
           method: credit ? 'credit' : method || 'pix',
-          payerId: payerEl.value,
+          payerId: state.settings.personId,
           beneficiaryId: benEl.value,
           notes: $('#f-notes').value.trim(),
           installments: credit && count > 1

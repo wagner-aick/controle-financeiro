@@ -18,7 +18,6 @@ export function txRowHTML(tx, { interactive = true, actions = true, compact = fa
   const count = tx.installments?.count || 1;
   const isIncome = tx.type === 'income';
   const other = tx.beneficiaryId && tx.beneficiaryId !== state.settings.personId ? personName(tx.beneficiaryId) : '';
-  const payerOther = tx.payerId && tx.payerId !== state.settings.personId ? personName(tx.payerId) : '';
   const subParts = [];
   if (compact) {
     if (category) subParts.push(category.name);
@@ -26,7 +25,6 @@ export function txRowHTML(tx, { interactive = true, actions = true, compact = fa
   }
   if (tx.notes) subParts.push(tx.notes);
   if (other) subParts.push(`responsável: ${other}`);
-  if (payerOther) subParts.push(`pago por ${payerOther}`);
   if (tx.seriesId) subParts.push('repetição mensal');
 
   return `
