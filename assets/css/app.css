@@ -1234,8 +1234,6 @@ a {
   line-height: 1;
 }
 
-.more-filters[open] > summary::before { content: '−'; }
-
 .more-filters .filters {
   margin-top: 8px;
 }
@@ -1867,6 +1865,7 @@ body.modal-open { overflow: hidden; }
 .link-btn,
 .chip-option,
 .seg button,
+.pill,
 .nav-item,
 .mobile-nav a,
 .sync-badge,
@@ -1874,6 +1873,12 @@ body.modal-open { overflow: hidden; }
 .row-head,
 .row-group,
 .cat-row,
+.tx-item,
+.acc-line,
+.cat-item,
+.mark-tile,
+.search-field,
+.more-filters > summary,
 .input,
 .select,
 .check-row,
@@ -1905,6 +1910,73 @@ body.modal-open { overflow: hidden; }
   animation: viewIn var(--dur-slow) var(--ease) both;
 }
 
+.search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-field .search-ico {
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.search-field:focus-within .search-ico {
+  color: var(--accent);
+}
+
+.seg.seg-big button.on {
+  transition-duration: var(--dur);
+}
+
+.more-filters[open] .filters {
+  animation: rise var(--dur) var(--ease) both;
+}
+
+.more-filters > summary::before {
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.more-filters > summary:hover::before {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.more-filters[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.tx-item:active {
+  transform: scale(0.996);
+}
+
+/* entrada em cascata das listas, só na troca de rota */
+.view.enter .tx-item,
+.view.enter .cat-item,
+.view.enter .acc-line {
+  animation: itemIn var(--dur-slow) var(--ease) both;
+}
+
+.view.enter .tx-item:nth-child(2),
+.view.enter .cat-item:nth-child(2),
+.view.enter .acc-line:nth-child(2) { animation-delay: 22ms; }
+.view.enter .tx-item:nth-child(3),
+.view.enter .cat-item:nth-child(3),
+.view.enter .acc-line:nth-child(3) { animation-delay: 44ms; }
+.view.enter .tx-item:nth-child(4),
+.view.enter .cat-item:nth-child(4),
+.view.enter .acc-line:nth-child(4) { animation-delay: 66ms; }
+.view.enter .tx-item:nth-child(5),
+.view.enter .cat-item:nth-child(5),
+.view.enter .acc-line:nth-child(5) { animation-delay: 88ms; }
+.view.enter .tx-item:nth-child(6),
+.view.enter .cat-item:nth-child(6),
+.view.enter .acc-line:nth-child(6) { animation-delay: 110ms; }
+.view.enter .tx-item:nth-child(n+7),
+.view.enter .cat-item:nth-child(n+7),
+.view.enter .acc-line:nth-child(n+7) { animation-delay: 130ms; }
+
 .inv-detail {
   animation: rise 200ms var(--ease) both;
 }
@@ -1932,6 +2004,10 @@ body.modal-open { overflow: hidden; }
 
 @keyframes viewIn {
   from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(7px); }
 }
 
 @keyframes modalIn {

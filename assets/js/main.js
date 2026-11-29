@@ -98,6 +98,11 @@ function renderView() {
     view.classList.remove('enter');
     void view.offsetWidth;
     view.classList.add('enter');
+    view.addEventListener('animationend', function clearEnter(event) {
+      if (event.target !== view || event.animationName !== 'viewIn') return;
+      view.classList.remove('enter');
+      view.removeEventListener('animationend', clearEnter);
+    });
   }
 }
 
