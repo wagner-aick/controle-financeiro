@@ -165,14 +165,15 @@ export function renderTransactions(root) {
     const expenses = rows.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amountCents, 0);
     const incomes = rows.filter((t) => t.type === 'income').reduce((s, t) => s + t.amountCents, 0);
     const isExpense = ui.filters.type === 'expense';
+    const monthKeys = new Set(rows.map((tx) => tx.date.slice(0, 7)));
 
     summaryEl.innerHTML = `
       <span class="tx-summary-count">${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}</span>
-      <span class="tx-totals">
+      ${monthKeys.size > 1 ? `<span class="tx-totals">
         ${isExpense
           ? `<span class="muted">Saídas <strong>${brl(expenses)}</strong></span>`
           : `<span class="muted">Entradas <strong class="pos">${brl(incomes)}</strong></span>`}
-      </span>`;
+      </span>` : ''}`;
     clearBtn.hidden = !filtersActive();
 
     if (!rows.length) {

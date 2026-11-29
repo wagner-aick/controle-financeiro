@@ -1245,7 +1245,7 @@ a {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 18px 2px 10px;
+  margin: 14px 2px 10px;
 }
 
 .tx-summary-count {
@@ -1348,6 +1348,8 @@ a {
   .tx-item-title { font-size: 12.5px; }
   .tx-item-amount { font-size: 13px; }
   .search-field .input { height: 40px; font-size: 13.5px; }
+  .chip-bar-label { display: none; }
+  .chip-bar { gap: 6px; }
 }
 
 .field {
