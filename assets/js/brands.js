@@ -82,23 +82,43 @@ export function guessIcon(name) {
   return '';
 }
 
+function monogramScale(text) {
+  const len = [...String(text)].length;
+  if (len <= 1) return 0.46;
+  if (len === 2) return 0.37;
+  return 0.3;
+}
+
+function letterOf(name) {
+  return String(name || '?').trim().charAt(0).toUpperCase() || '?';
+}
+
 export function markHTML(icon, name, size = 28) {
   const style = `--mk-size:${size}px`;
   const brand = BRAND_BY_ID.get(icon);
   if (brand) {
-    return `<span class="mark" style="${style};--mk-bg:${brand.color};--mk-fg:${brand.fg}" aria-hidden="true">${escText(brand.short)}</span>`;
+    const fs = Math.round(size * monogramScale(brand.short) * 10) / 10;
+    return `<span class="mark" style="${style};--mk-fs:${fs}px;--mk-bg:${brand.color};--mk-fg:${brand.fg}" aria-hidden="true"><span class="mark-t">${escText(brand.short)}</span></span>`;
   }
   const generic = GENERIC_BY_ID.get(icon);
-  if (generic) {
+  if (generic && size >= 20) {
     return `<span class="mark mark-line" style="${style}" aria-hidden="true"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.58)}" height="${Math.round(size * 0.58)}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[generic.id]}</svg></span>`;
   }
-  const letter = String(name || '?').trim().charAt(0).toUpperCase() || '?';
-  return `<span class="mark mark-line" style="${style}" aria-hidden="true">${escText(letter)}</span>`;
+  const letter = letterOf(name);
+  const scale = size >= 20 ? monogramScale(letter) : 0.54;
+  const fs = Math.round(size * scale * 10) / 10;
+  return `<span class="mark" style="${style};--mk-fs:${fs}px;--mk-bg:var(--line);--mk-fg:var(--ink-2)" aria-hidden="true"><span class="mark-t">${escText(letter)}</span></span>`;
 }
 
 export function accountMark(account, size = 28) {
   if (!account) return markHTML('', '', size);
   return markHTML(account.icon, account.name, size);
+}
+
+export function markSpec(icon, name) {
+  const brand = BRAND_BY_ID.get(icon);
+  if (brand) return { bg: brand.color, fg: brand.fg, text: brand.short, outline: false };
+  return { bg: null, fg: null, text: letterOf(name), outline: true };
 }
 
 export function pickerHTML(selected, kind = 'credit') {

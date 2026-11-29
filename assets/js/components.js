@@ -2,6 +2,7 @@ import { state, personName } from './store.js';
 import { brl, dateShort, daysUntil } from './format.js';
 import { esc, icon } from './ui.js';
 import { todayISO } from './model.js';
+import { accountMark } from './brands.js';
 
 export function accountById(id) {
   return state.accounts.find((a) => a.id === id) || null;
@@ -37,7 +38,9 @@ export function txRowHTML(tx, { interactive = true, actions = true, compact = fa
         <span class="c-date">${esc(dateShort(tx.date))}</span>
         <span class="c-cat">${esc(category ? category.name : 'Sem categoria')}</span>
         <span class="sep">·</span>
-        <span class="c-acc">${esc(account ? account.name : '—')}</span>
+        <span class="c-acc">${account
+          ? `<span class="acc-mark">${accountMark(account, 18)}</span><span class="acc-name">${esc(account.name)}</span>`
+          : '—'}</span>
         <span class="sep">·</span>
         <span class="c-actions">
           ${actions && !compact ? `
