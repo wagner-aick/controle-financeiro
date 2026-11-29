@@ -114,15 +114,17 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         <select id="f-account" name="accountId" class="select">${accountOptions(base.accountId)}</select>
       </div>
 
-      <div class="field" id="wrap-method">
+      <div class="field span-2" id="wrap-method">
         <label>Forma de pagamento</label>
         <div class="chips-select" id="f-method" role="group"></div>
+        <span class="field-hint" id="f-method-hint" hidden>Nenhum cartão cadastrado. Crie um cartão em Contas para usar o crédito.</span>
       </div>
 
       <div class="field" id="wrap-installments">
         <label for="f-installments">Parcelas</label>
         <input id="f-installments" name="installments" type="number" min="1" max="120" step="1"
           class="input" value="${base.installments?.count || 1}" />
+        <span class="field-hint">Acima de 1 divide a compra nas próximas faturas.</span>
       </div>
 
       <div class="field" id="wrap-firstref" hidden>
@@ -202,15 +204,26 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
 
       const selectedAccount = () => state.accounts.find((a) => a.id === accEl.value) || null;
       const isCredit = () => selectedAccount()?.kind === 'credit';
+      const cardAccounts = () => state.accounts.filter((a) => a.kind === 'credit' && !a.archived);
+      const plainAccounts = () => state.accounts.filter((a) => a.kind !== 'credit' && !a.archived);
+      const methodHint = $('#f-method-hint');
+
+      let method = base.method || 'pix';
+      let plainId =
+        (plainAccounts().find((a) => a.id === base.accountId) ||
+          plainAccounts().find((a) => a.id === state.settings.lastAccountId) ||
+          plainAccounts()[0] ||
+          {}).id || '';
 
       function renderMethods() {
-        const account = selectedAccount();
-        const credit = account?.kind === 'credit';
-        const current = base.method || 'pix';
-        methodWrap.hidden = Boolean(credit);
-        methodEl.innerHTML = METHODS.map(
-          (m) => `<button type="button" class="chip-option ${current === m ? 'on' : ''}" data-method="${m}">${methodLabel(m)}</button>`,
-        ).join('');
+        const credit = isCredit();
+        if (credit) method = 'credit';
+        methodWrap.hidden = false;
+        methodEl.innerHTML = METHODS.map((m) => {
+          const disabled = m === 'credit' && !cardAccounts().length && !credit;
+          return `<button type="button" class="chip-option ${method === m ? 'on' : ''}" data-method="${m}"${disabled ? ' disabled' : ''}>${methodLabel(m)}</button>`;
+        }).join('');
+        methodHint.hidden = Boolean(cardAccounts().length) || credit;
       }
 
       function autoFirstRef() {
@@ -289,6 +302,7 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
           if (type === 'income' && isCredit()) {
             const target = state.accounts.find((a) => a.kind !== 'credit' && !a.archived);
             if (target) accEl.value = target.id;
+            if (method === 'credit') method = 'pix';
           }
           renderMethods();
           renderConditional();
@@ -310,6 +324,13 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
         renderPreview();
       });
       accEl.addEventListener('change', () => {
+        const account = selectedAccount();
+        if (account?.kind === 'credit') {
+          method = 'credit';
+        } else {
+          if (account?.id) plainId = account.id;
+          if (method === 'credit') method = 'pix';
+        }
         renderMethods();
         renderConditional();
       });
@@ -323,9 +344,22 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
 
       methodEl.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-method]');
-        if (!btn) return;
-        methodEl.querySelectorAll('[data-method]').forEach((b) => b.classList.toggle('on', b === btn));
-        base.method = btn.dataset.method;
+        if (!btn || btn.disabled) return;
+        const value = btn.dataset.method;
+        if (value === 'credit') {
+          const cards = cardAccounts();
+          if (!cards.length) return;
+          if (!isCredit()) {
+            const target = cards.find((a) => a.id === state.settings.lastAccountId) || cards[0];
+            accEl.value = target.id;
+          }
+        } else if (isCredit()) {
+          accEl.value = plainId || plainAccounts()[0]?.id || accEl.value;
+        }
+        method = value;
+        base.method = value;
+        renderMethods();
+        renderConditional();
       });
 
       renderMethods();
@@ -358,7 +392,7 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
           description: descEl.value.trim(),
           categoryId: catEl.value || null,
           accountId: accEl.value,
-          method: credit ? 'credit' : base.method || 'pix',
+          method: credit ? 'credit' : method || 'pix',
           payerId: payerEl.value,
           beneficiaryId: benEl.value,
           notes: $('#f-notes').value.trim(),

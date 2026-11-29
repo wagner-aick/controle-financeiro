@@ -12,7 +12,7 @@ export function categoryById(id) {
 }
 
 /** Linha de lançamento usada na visão geral e em lançamentos. */
-export function txRowHTML(tx, { interactive = true, actions = true } = {}) {
+export function txRowHTML(tx, { interactive = true, actions = true, compact = false } = {}) {
   const account = accountById(tx.accountId);
   const category = categoryById(tx.categoryId);
   const count = tx.installments?.count || 1;
@@ -20,13 +20,17 @@ export function txRowHTML(tx, { interactive = true, actions = true } = {}) {
   const other = tx.beneficiaryId && tx.beneficiaryId !== state.settings.personId ? personName(tx.beneficiaryId) : '';
   const payerOther = tx.payerId && tx.payerId !== state.settings.personId ? personName(tx.payerId) : '';
   const subParts = [];
+  if (compact) {
+    if (category) subParts.push(category.name);
+    if (account) subParts.push(account.name);
+  }
   if (tx.notes) subParts.push(tx.notes);
   if (other) subParts.push(`responsável: ${other}`);
   if (payerOther) subParts.push(`pago por ${payerOther}`);
   if (tx.seriesId) subParts.push('repetição mensal');
 
   return `
-    <div class="row tx-row${interactive ? ' interactive' : ''}" ${interactive ? `data-tx="${esc(tx.id)}" tabindex="0" role="button"` : ''}>
+    <div class="row tx-row${compact ? ' compact' : ''}${interactive ? ' interactive' : ''}" ${interactive ? `data-tx="${esc(tx.id)}" tabindex="0" role="button"` : ''}>
       <div class="c-desc">
         <div class="desc-title">${esc(tx.description)}</div>
         ${subParts.length ? `<div class="desc-sub">${esc(subParts.join(' · '))}</div>` : ''}
@@ -38,7 +42,7 @@ export function txRowHTML(tx, { interactive = true, actions = true } = {}) {
         <span class="c-acc">${esc(account ? account.name : '—')}</span>
         <span class="sep">·</span>
         <span class="c-actions">
-          ${actions ? `
+          ${actions && !compact ? `
             <button type="button" class="btn btn-icon" data-edit="${esc(tx.id)}" aria-label="Editar ${esc(tx.description)}">${icon('pencil', 14)}</button>
             <button type="button" class="btn btn-icon btn-danger" data-del="${esc(tx.id)}" aria-label="Excluir ${esc(tx.description)}">${icon('trash', 14)}</button>
           ` : ''}

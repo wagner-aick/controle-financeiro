@@ -63,44 +63,44 @@ export function renderTransactions(root) {
 
     <form class="panel" id="filter-form" autocomplete="off">
       <div class="panel-body pad-sm filters">
-        <div class="field" style="flex:1 1 240px;min-width:180px">
+        <div class="field f-search">
           <input id="f-search" class="input input-search" name="q" placeholder="Buscar por descrição, categoria, conta"
             value="${esc(ui.filters.q)}" aria-label="Buscar lançamentos" />
         </div>
-        <div class="field" style="flex:0 1 130px">
+        <div class="field f-narrow">
           <select class="select" name="type" aria-label="Tipo">
             <option value="all">Tudo</option>
             <option value="expense" ${ui.filters.type === 'expense' ? 'selected' : ''}>Despesas</option>
             <option value="income" ${ui.filters.type === 'income' ? 'selected' : ''}>Receitas</option>
           </select>
         </div>
-        <div class="field" style="flex:0 1 170px">
+        <div class="field f-mid">
           <select class="select" name="accountId" aria-label="Conta ou cartão">
             <option value="">Todas as contas</option>
             ${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === ui.filters.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
           </select>
         </div>
-        <div class="field" style="flex:0 1 165px">
+        <div class="field f-mid">
           <select class="select" name="categoryId" aria-label="Categoria">
             <option value="">Todas as categorias</option>
             ${state.categories.map((c) => `<option value="${esc(c.id)}" ${c.id === ui.filters.categoryId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
           </select>
         </div>
-        <div class="field" style="flex:0 1 150px">
+        <div class="field f-mid">
           <select class="select" name="personId" aria-label="Pessoa">
             <option value="">Todas as pessoas</option>
             ${state.people.map((p) => `<option value="${esc(p.id)}" ${p.id === ui.filters.personId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
           </select>
         </div>
-        <div class="field period" style="flex:0 1 156px">
-          <span class="period-label">de</span>
-          <select class="select" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
+        <div class="field">
+          <label for="f-from">Período</label>
+          <div class="period-row">
+            <select class="select" id="f-from" name="fromMonth" aria-label="Mês inicial">${monthOptions(ui.filters.from.slice(0, 7), 'Início')}</select>
+            <span class="period-sep">até</span>
+            <select class="select" id="f-to" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
+          </div>
         </div>
-        <div class="field period" style="flex:0 1 156px">
-          <span class="period-label">até</span>
-          <select class="select" name="toMonth" aria-label="Mês final">${monthOptions(ui.filters.to.slice(0, 7), 'Hoje')}</select>
-        </div>
-        <div style="display:flex;gap:6px;margin-left:auto">
+        <div class="filter-actions">
           <button class="btn btn-sm" type="button" data-clear>Limpar</button>
           <button class="btn btn-sm" type="button" data-export title="Exportar a lista filtrada em CSV">${icon('download', 14)} CSV</button>
         </div>

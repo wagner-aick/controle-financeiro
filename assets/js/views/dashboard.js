@@ -60,6 +60,7 @@ export function renderDashboard(root) {
       </div>
     </div>
 
+    <div class="stack">
     ${isEmpty ? `
       <section class="panel">
         ${emptyState({
@@ -95,7 +96,7 @@ export function renderDashboard(root) {
     </div>
 
     ${capacity.ceilingCents > 0 ? `
-    <section class="panel" style="margin-top:14px">
+    <section class="panel">
       <div class="panel-head">
         <div class="panel-title">Limite de gastos <span class="panel-sub">${state.settings.monthlyBudgetCents > 0 ? 'definido por você' : 'baseado na renda do mês'}</span></div>
         <button class="link-btn" type="button" data-go="#/settings">ajustar</button>
@@ -117,7 +118,7 @@ export function renderDashboard(root) {
       </div>
     </section>` : ''}
 
-    <div class="grid-2" style="margin-top:14px">
+    <div class="grid-2">
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">Gastos por categoria</div>
@@ -165,7 +166,7 @@ export function renderDashboard(root) {
       </section>
     </div>
 
-    <div class="grid-2" style="margin-top:14px">
+    <div class="grid-2">
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">Parcelas em andamento</div>
@@ -193,9 +194,10 @@ export function renderDashboard(root) {
           <a class="link-btn" href="#/transactions">ver todos</a>
         </div>
         <div class="panel-body tight">
-          ${recent.length ? recent.map((tx) => txRowHTML(tx, { interactive: false, actions: false })).join('') : emptyState({ title: 'Nada por aqui ainda' })}
+          ${recent.length ? recent.map((tx) => txRowHTML(tx, { interactive: false, actions: false, compact: true })).join('') : emptyState({ title: 'Nada por aqui ainda' })}
         </div>
       </section>
+    </div>
     </div>
   `;
 

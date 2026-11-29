@@ -253,4 +253,4 @@ export function methodLabel(method) {
   }[method] || '—';
 }
 
-export const METHODS = ['pix', 'cash', 'debit', 'boleto', 'transfer'];
+export const METHODS = ['credit', 'pix', 'debit', 'cash', 'boleto', 'transfer'];

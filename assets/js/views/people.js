@@ -148,7 +148,8 @@ export function renderPeople(root) {
       <button class="btn btn-primary" type="button" data-new-person>${icon('plus', 14)} Nova pessoa</button>
     </div>
 
-    <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stack">
+    <div class="kpis two">
       <div class="kpi">
         <div class="kpi-label">A receber</div>
         <div class="kpi-value pos">${brl(totalReceive)}</div>
@@ -161,7 +162,7 @@ export function renderPeople(root) {
       </div>
     </div>
 
-    <section class="panel" style="margin-top:14px">
+    <section class="panel">
       <div class="panel-head">
         <div class="panel-title">Saldos</div>
         <span class="panel-sub">${others.length} ${others.length === 1 ? 'pessoa' : 'pessoas'}</span>
@@ -173,7 +174,7 @@ export function renderPeople(root) {
           const pay = b?.openToPayCents || 0;
           return `
             <div class="row row-2">
-              <div style="min-width:0">
+              <div class="row-main">
                 <div class="desc-title">${esc(person.name)}</div>
                 <div class="desc-sub">
                   ${receive > 0 ? `a receber ${brl(receive)}` : ''}
@@ -182,7 +183,7 @@ export function renderPeople(root) {
                   ${receive <= 0 && pay <= 0 ? 'sem pendências' : ''}
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px">
+              <div class="row-side tight">
                 <button class="btn btn-sm" type="button" data-settle="${esc(person.id)}">Acerto</button>
                 <button class="btn btn-icon" type="button" data-edit-person="${esc(person.id)}" aria-label="Editar ${esc(person.name)}">${icon('pencil', 14)}</button>
                 <button class="btn btn-icon btn-danger" type="button" data-del-person="${esc(person.id)}" aria-label="Excluir ${esc(person.name)}">${icon('trash', 14)}</button>
@@ -204,11 +205,11 @@ export function renderPeople(root) {
       <div class="panel-body tight">
         ${settlements.length ? settlements.map((s) => `
           <div class="row row-2">
-            <div style="min-width:0">
+            <div class="row-main">
               <div class="desc-title">${s.direction === 'out' ? 'Paguei' : 'Recebi'} de ${esc(personName(s.personId))}</div>
               <div class="desc-sub">${esc(dateBR(s.date))}${s.note ? ` · ${esc(s.note)}` : ''}</div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px">
+            <div class="row-side tight">
               <div class="c-amount ${s.direction === 'out' ? '' : 'pos'}">${brl(s.amountCents)}</div>
               <button class="btn btn-icon" type="button" data-del-settlement="${esc(s.id)}" aria-label="Excluir acerto">${icon('trash', 14)}</button>
             </div>
@@ -222,13 +223,14 @@ export function renderPeople(root) {
     <section class="panel">
       <div class="panel-head"><div class="panel-title">Como usar</div></div>
       <div class="panel-body">
-        <p class="field-hint" style="font-size:12.5px">
+        <p class="field-hint prose">
           No lançamento, escolha <strong>Pago por</strong> e <strong>Responsável pelo gasto</strong>.
           Se você pagou algo que é de outra pessoa, o valor entra como a receber.
           Se outra pessoa pagou algo seu, entra como a pagar.
         </p>
       </div>
     </section>
+    </div>
   `;
 
   root.querySelectorAll('[data-new-person]').forEach((el) => el.addEventListener('click', () => openPersonForm()));

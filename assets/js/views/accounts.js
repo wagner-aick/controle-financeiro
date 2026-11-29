@@ -139,16 +139,16 @@ export function renderAccounts(root) {
     const next = nextOpenInvoice(state.transactions, card, today);
     return `
       <div class="row row-2">
-        <div style="min-width:0">
+        <div class="row-main">
           <div class="desc-title">${esc(card.name)}</div>
           <div class="desc-sub">${esc(cardMeta(card))}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:16px">
+        <div class="row-side">
           <div class="c-amount">
             ${next ? brl(next.totalCents) : '—'}
             <span class="inst">${next ? `fatura ${next.ref.split('-')[1]}/${next.ref.slice(2, 4)}` : 'sem fatura aberta'}</span>
           </div>
-          <div class="c-actions" style="opacity:1">
+          <div class="c-actions always">
             <button class="btn btn-icon" type="button" data-edit-account="${esc(card.id)}" aria-label="Editar">${icon('pencil', 14)}</button>
             <button class="btn btn-icon btn-danger" type="button" data-del-account="${esc(card.id)}" aria-label="Excluir">${icon('trash', 14)}</button>
           </div>
@@ -163,16 +163,16 @@ export function renderAccounts(root) {
       .reduce((sum, t) => sum + t.amountCents, 0);
     return `
       <div class="row row-2">
-        <div style="min-width:0">
+        <div class="row-main">
           <div class="desc-title">${esc(account.name)}</div>
           <div class="desc-sub">${brl(spent)} em gastos em ${esc(ui.month.split('-').reverse().join('/'))}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:16px">
+        <div class="row-side">
           <div class="c-amount">
             ${brl(balance)}
             <span class="inst">saldo hoje</span>
           </div>
-          <div class="c-actions" style="opacity:1">
+          <div class="c-actions always">
             <button class="btn btn-icon" type="button" data-edit-account="${esc(account.id)}" aria-label="Editar">${icon('pencil', 14)}</button>
             <button class="btn btn-icon btn-danger" type="button" data-del-account="${esc(account.id)}" aria-label="Excluir">${icon('trash', 14)}</button>
           </div>
@@ -186,7 +186,7 @@ export function renderAccounts(root) {
         <h1 class="page-title">Contas e cartões</h1>
         <p class="page-sub">De onde o dinheiro sai e para onde as parcelas vão.</p>
       </div>
-      <div style="display:flex;gap:8px">
+      <div class="btn-group">
         <button class="btn" type="button" data-new-account="account">Nova conta</button>
         <button class="btn btn-primary" type="button" data-new-account="credit">Novo cartão</button>
       </div>
@@ -224,9 +224,9 @@ export function renderAccounts(root) {
 
     <section class="panel">
       <div class="panel-head"><div class="panel-title">Como o cálculo funciona</div></div>
-      <div class="panel-body" style="display:grid;gap:10px">
-        <p class="field-hint" style="font-size:12.5px">Cartão: compras até o fechamento entram na fatura do mês; depois, na seguinte. Cada parcela cai em uma fatura consecutiva, até a última.</p>
-        <p class="field-hint" style="font-size:12.5px">Conta ou dinheiro: o gasto pesa no mês da data do lançamento, sem parcelamento. O saldo considera o saldo inicial informado.</p>
+      <div class="panel-body">
+        <p class="field-hint prose">Cartão: compras até o fechamento entram na fatura do mês; depois, na seguinte. Cada parcela cai em uma fatura consecutiva, até a última.</p>
+        <p class="field-hint prose">Conta ou dinheiro: o gasto pesa no mês da data do lançamento, sem parcelamento. O saldo considera o saldo inicial informado.</p>
       </div>
     </section>
   `;

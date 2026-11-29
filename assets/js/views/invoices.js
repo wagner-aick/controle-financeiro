@@ -76,7 +76,7 @@ export function renderInvoices(root) {
       <button class="btn" type="button" data-export>${icon('download', 14)} Exportar fatura</button>
     </div>
 
-    ${cards.length > 1 ? `<div class="chips-select" style="margin-bottom:14px">
+    ${cards.length > 1 ? `<div class="chips-select spaced">
       ${cards.map((card) => `<button type="button" class="chip-option ${card.id === active.id ? 'on' : ''}" data-card="${esc(card.id)}">${esc(card.name)}</button>`).join('')}
     </div>` : ''}
 
@@ -86,7 +86,7 @@ export function renderInvoices(root) {
           <div class="panel-title">${esc(active.name)}</div>
           <div class="panel-sub">${esc(cardMeta(active))}</div>
         </div>
-        ${usage ? `<div style="text-align:right">
+        ${usage ? `<div class="panel-head-side">
           <div class="panel-title">${brl(usage.open)} <span class="panel-sub">de ${brl(usage.limit)}</span></div>
           <div class="panel-sub">${pct(usage.ratio)} do limite em aberto</div>
         </div>` : ''}
@@ -104,18 +104,18 @@ export function renderInvoices(root) {
               </div>
               <div class="inv-status">${inv.totalCents > 0 ? `<span class="chip ${status.kind ? `chip-${status.kind}` : ''}">${esc(status.label)}</span>` : '<span class="chip">sem lançamentos</span>'}</div>
               <div class="c-amount inv-amount">${brl(inv.totalCents)}</div>
-              <div class="muted inv-items" style="font-size:11.5px">${inv.lines.length ? `${inv.lines.length} ${inv.lines.length === 1 ? 'item' : 'itens'}` : ''}</div>
+              <div class="muted inv-items">${inv.lines.length ? `${inv.lines.length} ${inv.lines.length === 1 ? 'item' : 'itens'}` : ''}</div>
               <div class="muted inv-chev">${icon(isOpen ? 'chevronDown' : 'chevronRight', 15)}</div>
             </div>
-            ${isOpen ? `<div class="panel-body" style="background:var(--surface-2);border-bottom:1px solid var(--line)">
-              ${inv.lines.length ? `<div style="display:grid;gap:8px">
+            ${isOpen ? `<div class="inv-detail">
+              ${inv.lines.length ? `<div class="inv-lines">
                 ${[...inv.lines].sort((a, b) => a.tx.date.localeCompare(b.tx.date)).map(({ tx, entry }) => `
-                  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:12.5px">
-                    <div style="min-width:0">
+                  <div class="inv-line">
+                    <div class="row-main">
                       <div class="desc-title">${esc(tx.description)}</div>
                       <div class="desc-sub">${esc(dateBR(tx.date))} · ${esc(state.categories.find((c) => c.id === tx.categoryId)?.name || 'Sem categoria')}${entry.count > 1 ? ` · parcela ${entry.index}/${entry.count}` : ''}</div>
                     </div>
-                    <div style="font-variant-numeric:tabular-nums">${brl(entry.amountCents)}</div>
+                    <div class="inv-line-amount">${brl(entry.amountCents)}</div>
                   </div>`).join('')}
               </div>` : '<p class="field-hint">Nenhuma compra nesta fatura.</p>'}
             </div>` : ''}`;
@@ -138,10 +138,10 @@ export function renderInvoices(root) {
                 <div class="desc-sub">${entries[0].count}x de ${brl(entries[0].amountCents)} · até ${esc(monthLabelCap(last.ref, { short: true }))}</div>
               </div>
               <div class="inst-progress">
-                <div class="desc-sub" style="margin:0 0 4px">${paid} de ${entries.length} pagas</div>
+                <div class="desc-sub inst-caption">${paid} de ${entries.length} pagas</div>
                 <div class="bar"><span style="width:${Math.max(3, (paid / entries.length) * 100)}%"></span></div>
               </div>
-              <div class="c-amount inst-amount" style="font-size:12px">${brl(remaining.reduce((s, e) => s + e.amountCents, 0))}<span class="inst">restante</span></div>
+              <div class="c-amount inst-amount">${brl(remaining.reduce((s, e) => s + e.amountCents, 0))}<span class="inst">restante</span></div>
               <button class="btn btn-icon inst-action" type="button" data-edit="${esc(tx.id)}" aria-label="Editar">${icon('pencil', 14)}</button>
             </div>`;
         }).join('') : emptyState({
