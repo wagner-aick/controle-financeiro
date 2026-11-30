@@ -1,4 +1,5 @@
 import { signIn } from '../cloud.js';
+import { CLOUD } from '../config.js';
 import { esc } from '../ui.js';
 
 export function renderGate(onDone) {
@@ -15,15 +16,11 @@ export function renderGate(onDone) {
           <span class="brand-name">Finanças</span>
         </div>
         <h1 class="gate-title">Entrar</h1>
-        <p class="gate-sub">Acesso restrito ao proprietário. Seus lançamentos ficam só na sua conta.</p>
+        <p class="gate-sub">Acesso restrito ao proprietário.</p>
 
         <div class="field">
-          <label for="g-email">E-mail</label>
-          <input id="g-email" class="input" type="email" autocomplete="username" required />
-        </div>
-        <div class="field">
           <label for="g-pass">Senha</label>
-          <input id="g-pass" class="input" type="password" autocomplete="current-password" required />
+          <input id="g-pass" class="input" type="password" autocomplete="current-password" autofocus required />
         </div>
 
         <div class="form-errors" id="g-error" hidden></div>
@@ -36,25 +33,24 @@ export function renderGate(onDone) {
   const form = root.querySelector('#gate-form');
   const errorBox = root.querySelector('#g-error');
   const submit = root.querySelector('.gate-submit');
+  const pass = root.querySelector('#g-pass');
 
   function fail(message) {
     errorBox.hidden = false;
     errorBox.innerHTML = `<div>${esc(message)}</div>`;
+    pass.select();
   }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const email = root.querySelector('#g-email').value.trim();
-    const password = root.querySelector('#g-pass').value;
     errorBox.hidden = true;
 
-    if (!email || !email.includes('@')) return fail('Informe um e-mail válido.');
-    if (!password) return fail('Informe a senha.');
+    if (!pass.value) return fail('Informe a senha.');
 
     submit.disabled = true;
     submit.textContent = 'Entrando…';
     try {
-      await signIn(email, password);
+      await signIn(CLOUD.loginEmail, pass.value);
       root.hidden = true;
       root.innerHTML = '';
       document.body.classList.remove('gated');
@@ -66,4 +62,6 @@ export function renderGate(onDone) {
       submit.textContent = 'Entrar';
     }
   });
+
+  pass.focus();
 }

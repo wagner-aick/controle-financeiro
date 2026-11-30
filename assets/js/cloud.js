@@ -187,9 +187,6 @@ export async function pullCloud({ force = false } = {}) {
   const rows = await res.json();
   if (!rows.length) return null;
   const row = rows[0];
-  if (!force && row.payload?.settings?.updatedAt) {
-    // nada a decidir aqui; quem chama compara com o local
-  }
   return { payload: row.payload, updatedAt: row.updated_at };
 }
 
@@ -225,9 +222,11 @@ export async function initialSync() {
   try {
     const remote = await pullCloud();
     const localAt = Number(new Date(state.settings?.updatedAt || 0));
-    const remotePayloadAt = Number(new Date(remote?.payload?.settings?.updatedAt || 0));
+    const remotePayloadAt = Number(new Date(remote?.payload?.data?.settings?.updatedAt || 0));
+    // instalação nova: nada foi editado ainda, então a nuvem manda
+    const untouched = !!state.settings && state.settings.createdAt === state.settings.updatedAt;
 
-    if (remote && remotePayloadAt > localAt) {
+    if (remote && (remotePayloadAt > localAt || untouched)) {
       await importSnapshot(remote.payload, { replace: true });
       cloudStatus.lastSyncAt = Number(new Date(remote.updatedAt));
       cloudStatus.state = 'ok';

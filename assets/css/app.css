@@ -1689,6 +1689,8 @@ textarea.input {
 body.modal-open { overflow: hidden; }
 
 /* tela de entrada */
+html:has(body.gated) { scrollbar-gutter: auto; }
+
 body.gated { overflow: hidden; }
 
 body.gated .app,
