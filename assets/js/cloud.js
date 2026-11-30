@@ -45,15 +45,34 @@ function decodeJwt(token) {
   return JSON.parse(json);
 }
 
+const AUTH_MESSAGES = [
+  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/email not confirmed/i, 'Confirme seu e-mail antes de entrar.'],
+  [/user already registered/i, 'Esta conta já existe. Entre com a senha.'],
+  [/password should be at least (\d+)/i, 'A senha precisa ter pelo menos $1 caracteres.'],
+  [/email rate limit exceeded|over_email_send_rate_limit/i, 'Muitos e-mails enviados. Tente de novo em alguns minutos.'],
+  [/unable to validate email address|invalid format/i, 'E-mail inválido.'],
+  [/signups not allowed|signup is disabled/i, 'Cadastro desativado neste app.'],
+  [/jwt expired|token has expired/i, 'Sessão expirada. Entre novamente.'],
+  [/invalid api key/i, 'Chave do projeto inválida em config.js.'],
+];
+
+function translate(raw) {
+  for (const [pattern, text] of AUTH_MESSAGES) {
+    if (pattern.test(raw)) return raw.replace(pattern, text);
+  }
+  return raw;
+}
+
 function errorMessage(data, fallback) {
   if (!data) return fallback;
-  return (
+  const raw =
     data.error_description ||
     data.msg ||
     data.message ||
     data.error ||
-    (typeof data === 'string' ? data : fallback)
-  );
+    (typeof data === 'string' ? data : '');
+  return raw ? translate(String(raw)) : fallback;
 }
 
 async function authRequest(path, body) {
