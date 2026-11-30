@@ -1605,8 +1605,9 @@ textarea.input {
   max-width: 620px;
   max-height: calc(100vh - 80px);
   max-height: calc(100dvh - 80px);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1614,11 +1615,9 @@ textarea.input {
   animation: modalIn var(--dur) var(--ease) both;
 }
 
-.modal > form {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
+/* o form não cria caixa: cabeçalho, corpo e rodapé viram linhas do grid do modal,
+   então o rodapé nunca sai do cartão, em qualquer motor */
+.modal > form { display: contents; }
 
 .modal.narrow { max-width: 420px; }
 
@@ -1662,6 +1661,22 @@ textarea.input {
 }
 
 .modal-foot .spacer { margin-right: auto; }
+
+@media (max-width: 480px) {
+  .modal-foot {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+  }
+  .modal-foot .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .modal-foot .spacer { display: none; }
+  .modal-foot .btn-danger { order: 3; flex: 1 1 100%; }
+}
 
 @keyframes fade {
   from { opacity: 0; }

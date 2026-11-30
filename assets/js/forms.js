@@ -152,7 +152,7 @@ export function openTransactionForm({ id = null, preset = {}, onSaved } = {}) {
     ${editing ? `<button type="button" class="btn btn-danger" data-delete>${icon('trash', 14)} Excluir</button>` : ''}
     <span class="spacer"></span>
     <button type="button" class="btn" data-cancel>Cancelar</button>
-    <button type="submit" class="btn btn-primary">${editing ? 'Salvar alterações' : 'Lançar'}</button>
+    <button type="submit" class="btn btn-primary">${editing ? 'Salvar' : 'Lançar'}</button>
   `;
 
   return openModal({
