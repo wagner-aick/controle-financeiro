@@ -1,5 +1,5 @@
 /* Service worker — cache do app para uso offline. */
-const VERSION = 'financas-v11';
+const VERSION = 'financas-v12';
 const APP_SHELL = [
   './',
   './index.html',

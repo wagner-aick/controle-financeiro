@@ -55,6 +55,7 @@ const AUTH_MESSAGES = [
   [/signups not allowed|signup is disabled/i, 'Cadastro desativado neste app.'],
   [/jwt expired|token has expired/i, 'Sessão expirada. Entre novamente.'],
   [/invalid api key/i, 'Chave do projeto inválida em config.js.'],
+  [/database error saving new user/i, 'Cadastro desativado. Este app é privado.'],
 ];
 
 function translate(raw) {
