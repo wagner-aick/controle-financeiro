@@ -1,4 +1,4 @@
-import { initStore, subscribe, state, syncStatus } from './store.js';
+import { initStore, subscribe, state } from './store.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderTransactions } from './views/transactions.js';
 import { renderInvoices } from './views/invoices.js';
@@ -7,7 +7,15 @@ import { renderPeople } from './views/people.js';
 import { renderSettings } from './views/settings.js';
 import { openTransactionForm } from './forms.js';
 import { ui, NAV, icon, esc, monthNavHTML, shiftMonth, resetFilters } from './ui.js';
-import { getConfig, isConfigured, isUnlocked, schedulePush } from './sync.js';
+import {
+  isCloudEnabled,
+  restoreSession,
+  initialSync,
+  scheduleCloudPush,
+  cloudStatus,
+  currentUser,
+} from './cloud.js';
+import { renderGate } from './views/login.js';
 import { monthOf, todayISO } from './model.js';
 
 const ROUTES = {
@@ -61,27 +69,6 @@ function renderTopbar() {
   }
 }
 
-function renderSyncBadge() {
-  const badge = document.getElementById('sync-badge');
-  if (!isConfigured()) {
-    badge.hidden = true;
-    return;
-  }
-  badge.hidden = false;
-  const stateName = syncStatus.state === 'ok' && syncStatus.dirty ? 'pending' : syncStatus.state;
-  badge.dataset.state = stateName;
-  const label = {
-    off: 'Sincronização desligada',
-    locked: 'Sincronizar (bloqueado)',
-    pending: 'Alterações não enviadas',
-    syncing: 'Sincronizando…',
-    ok: 'Sincronizado',
-    error: 'Erro ao sincronizar',
-  }[stateName] || 'Sincronizar';
-  badge.innerHTML = `<span class="sync-dot"></span><span>${esc(label)}</span>`;
-  badge.title = syncStatus.message || 'Abrir ajustes de sincronização';
-}
-
 let lastRoute = null;
 
 function renderView() {
@@ -90,7 +77,7 @@ function renderView() {
   ui.route = route;
   renderNav();
   renderTopbar();
-  renderSyncBadge();
+  renderCloudNote();
   const view = document.getElementById('view');
   ROUTES[route].render(view);
   if (route !== lastRoute) {
@@ -106,11 +93,38 @@ function renderView() {
   }
 }
 
+function renderCloudNote() {
+  const note = document.getElementById('privacy-note');
+  if (!note) return;
+  if (!isCloudEnabled()) {
+    note.textContent = 'Dados salvos neste dispositivo';
+    return;
+  }
+  const email = currentUser()?.email;
+  note.textContent = email ? `Conta ${email}` : 'Dados na sua conta';
+  note.title = 'Sincronizado com a sua conta no Supabase';
+}
+
+async function start() {
+  resetFilters(ui.month);
+  if (isCloudEnabled()) {
+    const session = await restoreSession();
+    if (!session) {
+      renderView();
+      renderGate(async () => {
+        await initialSync().catch(() => {});
+        renderView();
+      });
+      return;
+    }
+    cloudStatus.state = 'ok';
+    await initialSync().catch(() => {});
+  }
+  renderView();
+}
+
 function boot() {
   document.getElementById('btn-new').addEventListener('click', () => openTransactionForm());
-  document.getElementById('sync-badge').addEventListener('click', () => {
-    location.hash = '#/settings';
-  });
 
   window.addEventListener('hashchange', () => {
     renderView();
@@ -119,16 +133,12 @@ function boot() {
 
   subscribe(() => {
     renderView();
-    if (isConfigured() && isUnlocked() && syncStatus.dirty) schedulePush();
+    scheduleCloudPush();
   });
 
-  const cfg = getConfig();
-  if (cfg) syncStatus.state = isUnlocked() ? 'ok' : 'locked';
-
   initStore()
+    .then(() => start())
     .then(() => {
-      resetFilters(ui.month);
-      renderView();
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }

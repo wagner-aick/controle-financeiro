@@ -12,13 +12,6 @@ export const state = {
   ready: false,
 };
 
-export const syncStatus = {
-  dirty: false,
-  lastSyncAt: null,
-  state: 'off', // off | locked | syncing | ok | error
-  message: '',
-};
-
 const listeners = new Set();
 
 export function subscribe(fn) {
@@ -151,13 +144,9 @@ function upsert(list, item) {
   else list.push(item);
 }
 
-function touch({ dirty = true } = {}) {
+function touch() {
   state.settings.updatedAt = nowISO();
   storage.put('settings', state.settings).catch((err) => console.error(err));
-  if (dirty) {
-    syncStatus.dirty = true;
-    if (syncStatus.state === 'ok') syncStatus.state = 'pending';
-  }
   emit();
 }
 

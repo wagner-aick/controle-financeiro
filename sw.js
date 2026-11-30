@@ -1,5 +1,5 @@
 /* Service worker — cache do app para uso offline. */
-const VERSION = 'financas-v9';
+const VERSION = 'financas-v10';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,9 +17,10 @@ const APP_SHELL = [
   './assets/js/model.js',
   './assets/js/format.js',
   './assets/js/crypto.js',
-  './assets/js/sync.js',
   './assets/js/brands.js',
   './assets/js/image-export.js',
+  './assets/js/config.js',
+  './assets/js/cloud.js',
   './assets/js/components.js',
   './assets/js/forms.js',
   './assets/js/views/dashboard.js',
@@ -28,6 +29,7 @@ const APP_SHELL = [
   './assets/js/views/accounts.js',
   './assets/js/views/people.js',
   './assets/js/views/settings.js',
+  './assets/js/views/login.js',
 ];
 
 self.addEventListener('install', (event) => {
